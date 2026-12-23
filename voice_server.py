@@ -1,4 +1,5 @@
 """Loopback-only bridge for the character editor and night shift."""
+from japanese_reading import reading
 import time, hashlib, http.server, json, math, os, pathlib, subprocess, tempfile, threading
 import urllib.parse, urllib.request, webbrowser
 
@@ -63,7 +64,7 @@ def roster(action,data):
         return state
 api='http://127.0.0.1:8080/v1/'
 origin='http://127.0.0.1:8765'
-files={'scripts.js','script-editor.js','library.js','random.html','parttime1.html','editor.js','cast.js','voices.js','voice-editor.js','voice.css','night.js','night.css','backgroung.jpeg','background/1.jpeg'}
+files={'dialogues.json','scripts.js','script-editor.js','library.js','random.html','parttime1.html','editor.js','cast.js','voices.js','voice-editor.js','voice.css','night.js','night.css','backgroung.jpeg','background/1.jpeg'}
 files.update(p.as_posix() for p in P('item').glob('*.png'))
 files.update(p.as_posix() for p in P('characters/body').glob('*.png'))
 lock=threading.Lock()
@@ -101,7 +102,8 @@ def make(data):
     if len(prompt)>160:raise ValueError()
     if prompt and not (prompt.startswith('[') and prompt.endswith(']')):
         prompt='['+prompt.strip('[] ')+']'
-    spoken=(prompt+' '+text) if prompt else text
+    pronunciation=reading(text)
+    spoken=(prompt+' '+pronunciation) if prompt else pronunciation
     req=dict(text=spoken,format='wav',streaming=False,normalize=False,seed=seed)
     if ref:req['reference_id']=ref
     raw=cache/(key(req)+'.wav')
@@ -117,12 +119,17 @@ def make(data):
     native_male=data.get('gender')=='male' and not ref
     speaker=data.get('maleVoice','Reed')
     if speaker not in ('Reed','Eddy','Rocko','Grandpa'):raise ValueError('無效的日文男聲')
-    signature=key([f'mac-ja-{speaker}-v1',text,pitch,rate]) if native_male else key([req,pitch,rate])
+    signature=key([f'mac-ja-{speaker}-v1',pronunciation,pitch,rate]) if native_male else key([req,pitch,rate])
     def existing(locked=False):
         if data.get("force"):return None
         if stamp.exists() and out.exists():
             info=json.loads(stamp.read_text(encoding='utf8'))
-            if info.get('signature')==signature:
+            valid={signature}
+            # Existing recordings stay playable until replaced in the editor.
+            if data.get('cached'):
+                original=dict(req,text=(prompt+' '+text) if prompt else text)
+                valid.add(key([f'mac-ja-{speaker}-v1',text,pitch,rate]) if native_male else key([original,pitch,rate]))
+            if info.get('signature') in valid:
                 content=out.read_bytes()
                 if hashlib.sha256(content).hexdigest()==info.get('digest'):return content
         return None
@@ -145,7 +152,7 @@ def make(data):
                 if native_male:
                     raw=tmp/'male.aiff'
                     script=tmp/'speech.txt'
-                    script.write_text(text,encoding='utf-8')
+                    script.write_text(pronunciation,encoding='utf-8')
                     subprocess.run(['/usr/bin/say','-v',f'{speaker} (Japanese (Japan))','-o',str(raw),'-f',str(script)],
                                    check=True,timeout=80)
                 elif data.get("force") or not raw.exists():
@@ -162,7 +169,7 @@ def make(data):
             leveled=tmp/'leveled.wav'
             content=level_audio(temp_path,leveled)
             update(job,96,'儲存音檔')
-            save_clip(out,stamp,leveled,content,dict(owner=owner,text=text,prompt=prompt,signature=signature))
+            save_clip(out,stamp,leveled,content,dict(owner=owner,text=text,reading=pronunciation,prompt=prompt,signature=signature))
             return content
 
 class Handler(http.server.SimpleHTTPRequestHandler):

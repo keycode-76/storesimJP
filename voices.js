@@ -2,7 +2,7 @@ window.Voices=(()=>{
  const key='parttime.player.voice',local=location.origin==='http://127.0.0.1:8765';
  const sets={
  player:[
- ['welcome','招呼','いらっしゃいませ！'],['next','下一位','次の方、どうぞ。'],
+ ['welcome','招呼','いらっしゃいませ！'],['next','下一位','次の方！'],
  ['ok','確認','かしこまりました。'],['heat','加熱','お温めします。'],['cold','不加熱','そのままお渡しします。'],['ticket','發券','発券します。'],['bag','只要袋子','袋だけですね。'],['receipt','只要收據','レシートだけですね。'],['change','找零','お釣りです。'],
  ['total','結帳','合計は{合計}円です。{付款}円お預かりします。お釣りは？'],['amount','找零金額','{找零}']],
  guest:[
@@ -14,11 +14,16 @@ window.Voices=(()=>{
  function normalize(v,gender='female'){
   return {...fresh(gender),seed:42,...v,lines:{...v?.lines}};
  }
- function player(){return {...normalize(CharacterLibrary.player()),owner:'player'}}
+ function player(){
+  const v=normalize(CharacterLibrary.player());
+  if(v.lines.next?.text==='次の方、どうぞ。')v.lines.next={...v.lines.next,text:'次の方！'};
+  return {...v,owner:'player'};
+ }
  function line(v,role,id,vars={}){
   const template=sets[role].find(row=>row[0]===id)?.[2]||'';
   const edit=v.lines[id]||{};
-  const text=(edit.text||template).replace(/\{([^}]+)\}/g,(_,k)=>vars[k]??demo[k]??'');
+  const wording=role==='player'&&id==='next'&&edit.text==='次の方、どうぞ。'?template:edit.text;
+  const text=(wording||template).replace(/\{([^}]+)\}/g,(_,k)=>vars[k]??demo[k]??'');
   return {...v,text};
  }
  function exact(v,text){
@@ -45,16 +50,6 @@ window.Voices=(()=>{
  // Keep this shift's clips in memory even if the editor replaces a file.
  const prepared=new Map();
  const identity=v=>JSON.stringify(parameters(v));
- async function loadLocal(lines){
-  for(const v of lines){
-   const id=identity(v);
-   if(prepared.has(id))continue;
-   const blob=await clip(v,true);
-   if(!blob)return false;
-   prepared.set(id,blob);
-  }
-  return true;
- }
  async function prepare(lines,report,force=false){
   const unique=new Map(lines.map(v=>[identity(v),v]));
   let done=0;
@@ -71,15 +66,32 @@ window.Voices=(()=>{
   if(!blob)throw Error('缺少配音，請先生成配音。');
   await play(blob,v);
  }
- let active,token=0;
+ let active,token=0,mouthTimer;
+ function mouth(owner,open){
+  window.dispatchEvent(new CustomEvent('voice-mouth',{detail:{owner,open}}));
+ }
+ function closeMouth(){
+  clearInterval(mouthTimer);mouth(null,false);
+ }
  function stop(){
-  token++;queue=Promise.resolve();
+  closeMouth();token++;queue=Promise.resolve();
   if(active){active.pause();URL.revokeObjectURL(active.src);active=null}
  }
  function play(blob,v){
   const a=active=new Audio(URL.createObjectURL(blob));a.volume=1;
-  a.onended=()=>{URL.revokeObjectURL(a.src);if(active===a)active=null};
-  return a.play();
+  a.onplaying=()=>{
+   if(active!==a)return;
+   clearInterval(mouthTimer);
+   const animate=()=>mouth(v.owner,Math.floor(a.currentTime*8)%2===0);
+   animate();mouthTimer=setInterval(animate,55);
+  };
+  a.onwaiting=()=>{if(active===a)closeMouth()};
+  const finish=()=>{
+   URL.revokeObjectURL(a.src);
+   if(active===a){closeMouth();active=null}
+  };
+  a.onended=a.onpause=a.onerror=finish;
+  return a.play().catch(err=>{finish();throw err});
  }
  let queue=Promise.resolve();
  function say(v,interrupt=false){
@@ -87,7 +99,9 @@ window.Voices=(()=>{
   const id=token;
   queue=queue.then(async()=>{
    if(id!==token)return;
-   const wav=prepared.get(identity(v));
+   const key=identity(v);
+   if(!prepared.has(key))prepared.set(key,clip(v,true).catch(()=>null));
+   const wav=await prepared.get(key);
    if(id!==token||!wav)return;
    await new Promise(resolve=>{
     const start=play(wav,v);
@@ -122,5 +136,5 @@ window.Voices=(()=>{
   }
   return blob;
  }
- return {prepare,replay,loadLocal,clear:()=>prepared.clear(),sets,fresh,normalize,player,line,exact,local,stop,say,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
+ return {available:async v=>!!(await clip(v,true)),calls:sets.player.slice(0,2),prepare,replay,clear:()=>prepared.clear(),sets,fresh,normalize,player,line,exact,local,stop,say,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
 })();

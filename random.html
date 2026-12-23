@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>隨機人物器</title><meta name="claude:search" content="像素風隨機人物器。用十款頭、髮型、眼睛、嘴巴、含褲子的衣服，再加膚色、髮色、身高隨機組合客人，可鎖定項目、眨眼並複製外觀編號。">
+<style>:root{--bg:#dfe6e2;--fg:#1f2b2a;--card:#fff;--a:#1d6b57;color-scheme:light dark}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#172120;--fg:#e6eeea;--card:#223130;--a:#6fd0b4}}:root[data-theme=dark]{--bg:#172120;--fg:#e6eeea;--card:#223130;--a:#6fd0b4}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Noto Sans TC",sans-serif}main{display:flex;align-items:flex-start;flex-wrap:wrap;gap:20px;justify-content:center;padding:16px}
+canvas{width:min(384px,92vw);aspect-ratio:128/219;image-rendering:pixelated;background:#788291;border-bottom:14px solid #8a6a4a}#c{background:#788291 url("backgroung.jpeg") center/cover no-repeat}section{width:min(380px,92vw)}
+.r{display:flex;gap:6px;align-items:center;background:var(--card);padding:5px 8px;margin:3px 0}.r b{width:3.6em}select{flex:1;min-width:0}
+#go{width:100%;padding:12px;background:var(--a);color:var(--bg);border:0;font:700 15px inherit;cursor:pointer}code{display:block;background:var(--card);padding:8px;word-break:break-all} 
+button,input,select,a{font:inherit}
+button,a.action{cursor:pointer;background:var(--a);color:var(--card);border:0;padding:7px 12px;border-radius:6px;text-decoration:none}
+button.secondary{background:var(--bg);color:var(--fg)}
+form,.entry{display:flex;align-items:center;gap:8px;padding:10px;background:var(--card);border-radius:10px;margin-bottom:8px;flex-wrap:wrap}
+#personName{min-width:90px;flex:1;padding:7px}
+.entry canvas{width:58px;border:0;border-radius:5px}
+.entry b{flex:1;overflow-wrap:anywhere}
+#notice{min-height:1.5em}
+#roster{max-height:480px;overflow:auto}
+h2{margin:4px 0 12px}
+input{accent-color:var(--a)}
+</style><link rel="stylesheet" href="voice.css"></head><body><main><canvas id="c" width="128" height="219"></canvas><section id="studio">
+<nav id="studioTabs" aria-label="角色設定"><button aria-controls="lookPanel" aria-pressed="true">隨機人物</button><button aria-controls="voicePanel" aria-pressed="false">配音</button></nav>
+<div id="voiceJobs" aria-live="polite"></div><div id="lookPanel"><button id="go">隨機換一位客人</button><details class="voiceOptions"><summary>外觀設定</summary><div id="rows"></div></details><p><label><input type="checkbox" id="bk" checked> 眨眼</label>　<label><input type="checkbox" id="talkPreview" checked> 動嘴</label></p><p>外觀編號（可貼進角色資料）</p><code id="code"></code>
+</div></section><section><h2>角色管理</h2>
+<form id="editor">
+<div style="display:flex;width:100%;gap:8px">
+<select id="nameChoices" aria-label="挑選日文姓名"></select>
+<button type="button" id="rollName">隨機取名</button>
+<label style="align-self:center"><input type="checkbox" id="lockName">鎖定姓名</label>
+</div>
+<input id="personName" aria-label="角色名稱" required maxlength="24" placeholder="角色名稱"><button id="save" disabled>儲存角色</button><button type="button" class="secondary" id="cancel" hidden>取消編輯</button></form>
+<div id="notice" role="status"></div>
+<p id="count"></p><div id="roster"></div>
+<p>勾選「出場」的角色會輪流登場。先按「隨機台詞」確認客人需求，再按「生成配音」。玩家台詞請到「配音 → 玩家」補齊。</p>
+<a class="action" id="play" href="parttime1.html?portrait">開始 PARTTIME →</a>
+<p id="tip"></p>
+<button id="exportList">匯出名單</button> <button id="importList">匯入名單</button>
+<input type="file" hidden id="listFile" accept=".json"></section></main>
+<script src="cast.js"></script><script>
+const {K,lab,names,render,ready}=Cast;
+const c=document.querySelector('#c'),x=c.getContext('2d');
+const v={ht:1},lock={},E={};K.forEach(k=>{v[k]=v[k]||0});
+K.forEach(k=>{const d=document.createElement('div');d.className='r';d.innerHTML='<b>'+lab[k]+'</b><select>'+(names[k]||[...Array(10)].map((_,i)=>'第 '+(i+1)+' 款')).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select><label><input type="checkbox">鎖</label>';rows.append(d);E[k]=d.querySelector('select');E[k].onchange=()=>{v[k]=+E[k].value;draw()};d.querySelector('[type=checkbox]').onchange=e=>lock[k]=e.target.checked});
+
+let blink=false,loaded=false,mouthOpen=false;
+const talkPreview=document.getElementById('talkPreview');
+let speaking=false,beat=0;
+function setMouth(open){
+ if(mouthOpen===open)return;
+ mouthOpen=open;draw();
+}
+function animatePreview(){
+ if(!speaking)setMouth(talkPreview.checked&&!document.getElementById('lookPanel').hidden&&[0,2,4,5,8,10].includes(beat++%16));
+}
+talkPreview.onchange=()=>{beat=0;animatePreview()};
+setInterval(animatePreview,145);
+addEventListener('voice-mouth',({detail})=>{
+ if(speaking&&!detail.owner)talkPreview.checked=false;
+ speaking=!!detail.owner;
+ setMouth(!!detail.open&&(detail.owner==='player'||detail.owner==='guest:'+VoiceEditor.id()));
+});
+function draw(){
+ if(!loaded)return;
+ x.clearRect(0,0,c.width,c.height);x.drawImage(render(v,blink,mouthOpen),0,0);
+K.forEach(k=>E[k].value=v[k]);code.textContent=K.map(k=>lab[k]+' '+(v[k]+1)).join('、')}
+function rand(){K.forEach(k=>{if(!lock[k])v[k]=Math.random()*(names[k]?names[k].length:10)|0});draw()}
+
+
+</script><script src="scripts.js"></script><script src="library.js"></script><script src="voices.js"></script><script>
+CharacterLibrary.init(true).then(async()=>{
+ for(const path of ['voice-editor.js','script-editor.js','editor.js'])await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=path;script.onload=resolve;script.onerror=()=>reject(Error('無法載入角色編輯器'));document.body.append(script)
+ });
+}).catch(CharacterLibrary.fail);
+</script></body></html>

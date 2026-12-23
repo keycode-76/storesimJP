@@ -1,0 +1,507 @@
+{
+  "people": [
+    {
+      "name": "佐々木 直樹",
+      "voice": {
+        "gender": "male",
+        "ref": "01",
+        "pitch": -1,
+        "rate": 1,
+        "lines": {
+          "simple": {
+            "pitch": -1,
+            "rate": 1
+          }
+        },
+        "seed": 5839,
+        "volume": 1,
+        "prompt": "[gentle tone]"
+      },
+      "look": {
+        "ht": 0,
+        "head": 0,
+        "hair": 6,
+        "eye": 0,
+        "mouth": 3,
+        "body": 9,
+        "skin": 1,
+        "hc": 0
+      },
+      "id": "45e02d40-a762-4746-982b-afdf20c7962e",
+      "active": true,
+      "scripts": [
+        {
+          "id": "bc988509-a6a5-463d-8b0e-0afa9936aba7",
+          "kind": "ticket",
+          "order": [
+            {
+              "name": "申込用紙\nコンサート",
+              "price": 1500
+            }
+          ],
+          "bag": true,
+          "receipt": true,
+          "wanted": "",
+          "sum": 1503,
+          "lines": [
+            {
+              "text": "この申込用紙でコンサートのチケットをお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋も一枚お願いします。",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "name": "伊藤 千尋",
+      "voice": {
+        "gender": "male",
+        "ref": "02",
+        "pitch": 0,
+        "rate": 1.2,
+        "lines": {},
+        "seed": 671758,
+        "volume": 1,
+        "maleVoice": "Eddy"
+      },
+      "look": {
+        "ht": 0,
+        "head": 5,
+        "hair": 9,
+        "eye": 0,
+        "mouth": 9,
+        "body": 8,
+        "skin": 0,
+        "hc": 5
+      },
+      "id": "1f5355de-0f0b-46d7-b3f2-1ce2ae1d4808",
+      "active": true,
+      "scripts": [
+        {
+          "id": "47bb2556-6372-4d61-914a-2565720b14b8",
+          "kind": "heat",
+          "order": [
+            {
+              "name": "弁当",
+              "price": 498
+            },
+            {
+              "name": "プリン",
+              "price": 180
+            }
+          ],
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 678,
+          "lines": [
+            {
+              "text": "弁当だけ温めてください。",
+              "player": false
+            },
+            {
+              "text": "袋は結構です。",
+              "player": false
+            },
+            {
+              "text": "レシートは不要です。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "name": "タパ・クリスナ",
+      "voice": {
+        "gender": "male",
+        "ref": "",
+        "pitch": 0,
+        "rate": 1,
+        "lines": {},
+        "seed": 33116
+      },
+      "look": {
+        "ht": 0,
+        "head": 5,
+        "hair": 2,
+        "eye": 7,
+        "mouth": 4,
+        "body": 7,
+        "skin": 1,
+        "hc": 1
+      },
+      "id": "2e9ffdda-8c21-409a-88a6-17244bce45ad",
+      "active": true,
+      "scripts": [
+        {
+          "id": "f28dfdb1-dc40-418f-9277-7cc02444bf27",
+          "kind": "heat",
+          "order": [
+            {
+              "name": "グラタン",
+              "price": 398
+            },
+            {
+              "name": "おにぎり",
+              "price": 140
+            }
+          ],
+          "bag": false,
+          "receipt": true,
+          "wanted": "",
+          "sum": 538,
+          "lines": [
+            {
+              "text": "グラタンだけ温めてください。",
+              "player": false
+            },
+            {
+              "text": "袋は結構です。",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        },
+        {
+          "id": "d3ad6d15-314f-4acb-8ec2-40d15d7dbb69",
+          "kind": "cig",
+          "order": [],
+          "bag": true,
+          "receipt": true,
+          "wanted": "12番",
+          "sum": 623,
+          "lines": [
+            {
+              "text": "じゅうにばんのたばこを一つお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋も一枚お願いします。",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "name": "エディ・カレン",
+      "voice": {
+        "gender": "male",
+        "ref": "03",
+        "pitch": -1,
+        "rate": 1,
+        "lines": {},
+        "seed": 762466,
+        "maleVoice": "Eddy",
+        "prompt": "[detached tone]"
+      },
+      "look": {
+        "ht": 1,
+        "head": 1,
+        "hair": 3,
+        "eye": 2,
+        "mouth": 8,
+        "body": 2,
+        "skin": 2,
+        "hc": 1
+      },
+      "id": "28d03f93-c032-4ff1-99b2-84a1dc1832ac",
+      "active": true,
+      "scripts": [
+        {
+          "id": "b299ef94-937b-4ba0-a092-06af4a339235",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "ガム",
+              "price": 110
+            },
+            {
+              "name": "緑茶",
+              "price": 150
+            },
+            {
+              "name": "おにぎり",
+              "price": 140
+            }
+          ],
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 400,
+          "lines": [
+            {
+              "text": "これで全部です。お会計をお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋は結構です。",
+              "player": false
+            },
+            {
+              "text": "レシートは不要です。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "name": "薔薇 黑影",
+      "voice": {
+        "gender": "male",
+        "ref": "03",
+        "pitch": 0,
+        "rate": 1.1,
+        "lines": {},
+        "seed": 6191,
+        "prompt": "[low voice]"
+      },
+      "look": {
+        "ht": 1,
+        "head": 4,
+        "hair": 7,
+        "eye": 5,
+        "mouth": 5,
+        "body": 1,
+        "skin": 2,
+        "hc": 0
+      },
+      "id": "e68af7ca-795c-47ec-84fc-940e7d9a7740",
+      "active": true,
+      "scripts": [
+        {
+          "id": "367e07e5-56af-4588-95a6-a8ce9058040a",
+          "kind": "hot",
+          "order": [],
+          "bag": true,
+          "receipt": true,
+          "wanted": "肉まん",
+          "sum": 153,
+          "lines": [
+            {
+              "text": "肉まんを一つお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋も一枚お願いします。",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "name": "液什 玥",
+      "voice": {
+        "gender": "female",
+        "ref": "01",
+        "pitch": 3,
+        "rate": 1.25,
+        "lines": {},
+        "seed": 447899,
+        "prompt": "[laughing tone]"
+      },
+      "look": {
+        "ht": 0,
+        "head": 3,
+        "hair": 0,
+        "eye": 9,
+        "mouth": 0,
+        "body": 5,
+        "skin": 0,
+        "hc": 1
+      },
+      "id": "14bc71d3-a480-451c-ab1d-74dbdc825c24",
+      "active": true,
+      "scripts": [
+        {
+          "id": "f2ee7ca6-46f0-4d94-a977-99a90d4f53ed",
+          "kind": "hot",
+          "order": [],
+          "bag": false,
+          "receipt": true,
+          "wanted": "コロッケ",
+          "sum": 120,
+          "lines": [
+            {
+              "text": "コロッケを一つお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋は結構です。",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        }
+      ]
+    },
+    {
+      "name": "青木 拓海",
+      "voice": {
+        "gender": "female",
+        "ref": "",
+        "pitch": 0,
+        "rate": 1,
+        "lines": {},
+        "seed": 948633
+      },
+      "look": {
+        "ht": 1,
+        "head": 0,
+        "hair": 8,
+        "eye": 0,
+        "mouth": 6,
+        "body": 7,
+        "skin": 0,
+        "hc": 5
+      },
+      "id": "35233757-0233-4eda-8130-3a95d9a6f5d3",
+      "active": true,
+      "scripts": [
+        {
+          "id": "33580824-2304-4207-ab50-6c849432e445",
+          "kind": "ticket",
+          "order": [
+            {
+              "name": "申込用紙\n映画",
+              "price": 1800
+            }
+          ],
+          "bag": true,
+          "receipt": true,
+          "wanted": "",
+          "sum": 1803,
+          "lines": [
+            {
+              "text": "この申込用紙で映画のチケットをお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋も一枚お願いします。",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        }
+      ]
+    }
+  ],
+  "player": {
+    "gender": "female",
+    "ref": "",
+    "pitch": -3,
+    "rate": 1.15,
+    "lines": {
+      "welcome": {
+        "pitch": -3,
+        "rate": 1.05,
+        "volume": 1
+      }
+    },
+    "seed": 42,
+    "volume": 1,
+    "owner": "player",
+    "prompt": ""
+  },
+  "revision": 74
+}
