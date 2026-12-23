@@ -49,7 +49,7 @@
               "player": false
             },
             {
-              "text": "袋も一枚お願いします。",
+              "text": "レジ袋を一枚いただけますか？",
               "player": false
             },
             {
@@ -65,7 +65,7 @@
               "player": true
             }
           ],
-          "ready": false
+          "ready": true
         }
       ]
     },
@@ -141,9 +141,9 @@
       "name": "タパ・クリスナ",
       "voice": {
         "gender": "male",
-        "ref": "",
-        "pitch": 0,
-        "rate": 1,
+        "ref": "02",
+        "pitch": 4,
+        "rate": 1.2,
         "lines": {},
         "seed": 33116
       },
@@ -211,15 +211,15 @@
           "sum": 623,
           "lines": [
             {
-              "text": "じゅうにばんのたばこを一つお願いします。",
+              "text": "あと、じゅうにばんもお願いします。",
               "player": false
             },
             {
-              "text": "袋も一枚お願いします。",
+              "text": "袋に入れてください。",
               "player": false
             },
             {
-              "text": "レシートもお願いします。",
+              "text": "すみません、レシートをもらってもいいですか？",
               "player": false
             },
             {
@@ -231,7 +231,7 @@
               "player": true
             }
           ],
-          "ready": false
+          "ready": true
         }
       ]
     },
@@ -345,11 +345,11 @@
               "player": false
             },
             {
-              "text": "袋も一枚お願いします。",
+              "text": "袋を分けてもらえますか？",
               "player": false
             },
             {
-              "text": "レシートもお願いします。",
+              "text": "レシート、いただけますか？",
               "player": false
             },
             {
@@ -361,7 +361,7 @@
               "player": true
             }
           ],
-          "ready": false
+          "ready": true
         }
       ]
     },
@@ -426,12 +426,13 @@
     {
       "name": "青木 拓海",
       "voice": {
-        "gender": "female",
-        "ref": "",
-        "pitch": 0,
+        "gender": "male",
+        "ref": "03",
+        "pitch": 3,
         "rate": 1,
         "lines": {},
-        "seed": 948633
+        "seed": 948633,
+        "prompt": "[excited]"
       },
       "look": {
         "ht": 1,
@@ -481,6 +482,63 @@
               "player": true
             }
           ],
+          "ready": true
+        }
+      ]
+    },
+    {
+      "name": "山崎 春",
+      "voice": {
+        "gender": "male",
+        "ref": "01",
+        "pitch": 2,
+        "rate": 0.95,
+        "lines": {},
+        "seed": 497551
+      },
+      "look": {
+        "ht": 2,
+        "head": 2,
+        "hair": 5,
+        "eye": 6,
+        "mouth": 6,
+        "body": 4,
+        "skin": 2,
+        "hc": 0
+      },
+      "id": "525e7e6c-3b4e-4fae-9c86-6acd025720f2",
+      "active": true,
+      "scripts": [
+        {
+          "id": "fe912819-0b10-4f8e-a620-284ae889b452",
+          "kind": "hot",
+          "order": [],
+          "bag": true,
+          "receipt": false,
+          "wanted": "フランク",
+          "sum": 183,
+          "lines": [
+            {
+              "text": "フランク、一つもらえますか？",
+              "player": false
+            },
+            {
+              "text": "レジ袋を一枚いただけますか？",
+              "player": false
+            },
+            {
+              "text": "レシートは大丈夫です。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
           "ready": false
         }
       ]
@@ -503,5 +561,5 @@
     "owner": "player",
     "prompt": ""
   },
-  "revision": 74
+  "revision": 88
 }
