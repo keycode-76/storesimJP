@@ -16,6 +16,8 @@ def atomic(path,data):
         os.replace(f,path)
 def linked_audio(people):
     for p in people:
+        for scene in (p.get('story') or {}).get('scenes',[]):
+            if scene.get('jp'):yield 'guest:'+p['id'],scene['jp'].strip()
         for script in p.get('scripts',[]):
             for line in script.get('lines',[]):
                 if line and line.get('text'):

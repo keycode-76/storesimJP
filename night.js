@@ -4,38 +4,38 @@ function startNight(){
  root.id='night';document.body.append(root);
  root.innerHTML=`
  <div class="shop"><div class="guest"></div></div>
- <header><time>00:00</time><canvas width="480" height="92" aria-label="心電圖"></canvas><span>第一天</span></header>
- <div class="counter"><button id="takeBag">${productArt('レジ袋')}<small>¥3</small></button></div>
+ <header><div class="shiftClock"><span>第一夜</span><time>00:00</time></div><canvas width="480" height="92" aria-label="心電図"></canvas><button id="eye" aria-label="指さし翻訳の切り替え" aria-pressed="false"><svg viewBox="0 0 42 26" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 13Q21 -9 40 13Q21 35 2 13Z"/><circle cx="21" cy="13" r="6"/><circle cx="21" cy="13" r="2" fill="currentColor"/></svg></button></header>
+ <div class="counter"><button id="takeBag">${productArt('レジ袋')}<small>レジ袋</small></button></div>
  <div class="station">
   <div class="machine">
    <div id="paperKey"><span id="paperLabel"></span><div class="slot"></div></div>
-   <div id="bin" class="appliance"><span class="applianceWindow" aria-hidden="true"></span><span>垃圾桶</span></div>
+   <div id="bin" class="appliance"><span class="applianceWindow" aria-hidden="true"></span><span>ゴミ箱</span></div>
    </div>
   <div class="keys"></div>
   <div class="dock">
-   <button id="reader" aria-label="按住拖曳掃碼"><svg viewBox="0 0 16 20" shape-rendering="crispEdges" aria-hidden="true">
+   <button id="reader" aria-label="長押ししてドラッグでスキャン"><svg viewBox="0 0 16 20" shape-rendering="crispEdges" aria-hidden="true">
    <path fill="#090909" d="M2 0h12v1h1v1h1v6h-1v1h-2v1h-2v9h-1v1H6v-1H5v-9H3V9H1V8H0V2h1V1h1Z"/>
    <path fill="#272727" d="M2 1h12v1h1v5h-1v1h-2v1H4V8H2V7H1V2h1ZM6 10h4v8H6Z"/>
    <path fill="#080808" d="M2 2h12v4H2zM7 12h3v5H7z"/>
    <path class="lens" fill="#d74a42" d="M3 3h10v1H3z"/>
    <path fill="#474747" d="M3 6h10v1H3zM6 11h1v6H6z"/>
   </svg></button>
-   <button id="eye" aria-label="按住翻譯" aria-pressed="false"><svg viewBox="0 0 42 26" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 13Q21 -9 40 13Q21 35 2 13Z"/><circle cx="21" cy="13" r="6"/><circle cx="21" cy="13" r="2" fill="currentColor"/></svg></button>
   </div>
  </div>
  <svg class="wire"><path stroke="#090b0c" stroke-width="4" fill="none"/></svg>
- <div id="speech" hidden><span id="speaker"></span><span id="words"></span><button id="advanceSpeech" aria-label="繼續對話"><span id="arrow">▼</span></button></div>
- <section class="notebookOverlay" role="dialog" aria-label="筆記本">
+ <div id="speech" hidden><span id="speaker"></span><span id="words"></span><button id="advanceSpeech" aria-label="会話を進める"><span id="arrow">▼</span></button></div>
+ <section class="notebookOverlay" role="dialog" aria-label="ノート">
   <div class="notebook">
-   <div class="notebookBar"><button id="rulesTab" aria-pressed="true">值班規則</button><button id="vocabTab" aria-pressed="false">收藏單字</button><button id="closeBook" hidden>關閉</button></div>
-   <div class="notebookPage" id="rulesPage">
-    <h1>第一夜</h1><p>00:00 — 06:00</p>
-    <ul><li>聽到門鈴，兩秒內按「いらっしゃいませ」。</li><li>按住眼睛看翻譯，拖動掃碼機刷商品。</li><li>桌邊箭頭切換頁面。先選袋再取熱食，用微波爐加熱後取回桌面。</li><li>在第一頁拿收據，拖到畫面上就會放到桌面。要丟東西時，拖進第一頁的垃圾桶。</li><li>打開筆記本，可以點下方對話中的日文單字，再按「收藏」。</li></ul>
-    <button id="begin" type="button">開始值班</button>
+   <div class="notebookBar"><h2 id="bookTitle" lang="ja">勤務ルール</h2><button id="closeBook" type="button" hidden>閉じる</button></div>
+   <div class="notebookPage">
+    <div class="notebookSection" id="rulesPage">
+     <h1>第一夜</h1>
+    <ul><li>入店音が鳴ったら、2秒以内に「いらっしゃいませ」を押します。</li><li>目のボタンを押し、文字を指すと翻訳が表示されます。もう一度押すと戻ります。スキャナーを商品までドラッグして読み取ります。</li><li>カウンターの矢印で売り場を切り替えます。ホットスナックは袋を選んでから取り、温めた商品はレンジから取り出してください。</li><li>レジ画面でレシートをカウンターへドラッグします。不要なものはゴミ箱へ入れてください。</li><li>翻訳した文をタップするとノートに登録されます。</li></ul>
+    </div>
+    <div class="notebookSection" id="vocabPage" hidden><ul id="savedWords"></ul></div>
    </div>
-   <div class="notebookPage" id="vocabPage" hidden><p id="emptyVocab">目前沒有收藏的單字。</p><ul id="savedWords"></ul></div>
+   <div class="notebookFooter"><button id="begin" type="button">勤務開始</button></div>
   </div>
-  <div class="notebookActions" hidden><span id="selectedWord" aria-live="polite">點選對話裡的單字</span><button id="saveWord" disabled>收藏</button></div>
  </section>
  <section class="splash" hidden></section>`;
  const get=s=>root.querySelector(s),keys=get('.keys'),desk=get('.counter'),reader=get('#reader'),eye=get('#eye'),speech=get('#speech'),overlay=get('.splash');
@@ -47,8 +47,12 @@ function startNight(){
  const pair=(jp,cn)=>({jp,cn});
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const greet=pair('いらっしゃいませ','歡迎光臨'),pay=pair('お会計','結帳'),next=pair('次の方','下一位');
- let cn=false,clock=0,index=0,current,guests,errors,bad,phase='start',audio,deadline=0,alarm=0,expiry=0,stress=0,lastError=0,keyboard=[],lineNow,advanceText,typing,letters=0;
- const notebook=get('.notebookOverlay'),rulesTab=get('#rulesTab'),vocabTab=get('#vocabTab'),closeBook=get('#closeBook'),saveWord=get('#saveWord');
+ let cn=false,clock=0,index=0,current,guests,errors,bad,phase='start',audio,deadline=0,alarm=0,expiry=0,keyboard=[],lineNow,advanceText,typing,letters=0;
+ const notebook=get('.notebookOverlay'),bookViewport=get('.notebookPage'),bookTitle=get('#bookTitle');
+ const rulesPage=get('#rulesPage'),vocabPage=get('#vocabPage');
+ const closeBook=get('#closeBook'),savedWords=get('#savedWords');
+ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ja',{granularity:'word'}):null;
+ const usesJapanese=/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
  const vocabularyKey='night.vocabulary';
  const vocabulary=new Map();
  const cigaretteNumbers=new Map(Array.from({length:100},(_,i)=>[numberReading(i+1)+'ばん',i+1]));
@@ -61,9 +65,10 @@ function startNight(){
   'だけ':'只、僅','温めて':'加熱（て形）','温めなくて':'不用加熱（否定て形）','温め':'加熱','なく':'沒有、不做','て':'連接動作的助詞',
   'ください':'請','大丈夫':'沒問題、可以','不要':'不需要','です':'是（禮貌說法）','か':'表示疑問的助詞',
   'お願いします':'麻煩您、拜託您','願い':'請求','ます':'表示禮貌語氣的語尾',
-  '申込':'申請','用紙':'表單、用紙'
+  '申込':'申請','用紙':'表單、用紙','いらっしゃいませ':'歡迎光臨','次の方':'下一位',
+  '電子レンジ':'微波爐','できあがり':'完成','ホットスナック':'熱食點心','勤務ルール':'值班守則'
  })]);
- const dialogueTerms=new RegExp([...meanings.keys(),...cigaretteNumbers.keys()].sort((a,b)=>b.length-a.length).join('|')+'|[0-9]+','gu');
+ const dialogueTerms=new RegExp([...meanings.keys(),...cigaretteNumbers.keys()].sort((a,b)=>b.length-a.length).join('|'),'uy');
  const exampleLines=[
   pair('これで全部です。お会計をお願いします。','就這些，請幫我結帳。'),
   pair('合計は500円です。1000円お預かりします。お釣りは？','合計 500 日圓。收到 1000 日圓，該找多少？'),
@@ -88,13 +93,15 @@ function startNight(){
   if(/^\d+$/.test(word))return pair('合計は'+word+'円です。','合計 '+word+' 日圓。');
   return null;
  }
- let selection=null,bookOpenedAt=0,remainingBell=0;
+ let bookOpenedAt=0,remainingBell=0;
  try{
   const saved=JSON.parse(localStorage.getItem(vocabularyKey));
   if(Array.isArray(saved))for(const entry of saved){
    if(typeof entry==='string'){vocabulary.set(entry,defaultExample(entry));continue}
    if(typeof entry?.word==='string'&&typeof entry.jp==='string'&&typeof entry.cn==='string'){
-    vocabulary.set(entry.word,pair(entry.jp,entry.cn));
+    const example=pair(entry.jp,entry.cn);
+    if(Number.isInteger(entry.night)&&entry.night>0)example.night=entry.night;
+    vocabulary.set(entry.word,example);
    }
   }
  }catch{ /* The notebook can still collect words in this session. */ }
@@ -112,74 +119,80 @@ function startNight(){
   get('time').textContent=format(clock);
  },250);
  function label(el,p){
-  el.innerHTML=(p.art?productArt(p.art):'')+(cn?esc(p.cn):ruby(esc(p.jp)));
+  el.readingPair=p;
+  el.innerHTML=(p.art?productArt(p.art):'')+(cn&&pointed===el?esc(p.cn):ruby(esc(p.jp)));
  }
  function display(){
   label(get('#paperLabel'),pair('レシート','收據'));
   keyboard.forEach((entry,i)=>label(keys.children[i],entry[0]));
-  if(!lineNow)return;
-  get('#speaker').hidden=lineNow.staff;
-  get('#speaker').textContent=lineNow.staff?'':current.name;
-  if(!notebook.hidden){renderDialogueWords();return}
-  get('#words').innerHTML=cn?esc(lineNow.cn):ruby(esc(lineNow.jp.slice(0,letters)));
- }
- function renderDialogueWords(){
-  const dialogue=get('#words');
-  const translations=lineNow.cn.split('\n');
-  dialogue.replaceChildren();
-  lineNow.jp.split('\n').forEach((jp,i)=>{
-   if(i)dialogue.append('\n');
-   let offset=0;
-   for(const match of jp.matchAll(dialogueTerms)){
-    const [word]=match;
-    dialogue.append(jp.slice(offset,match.index));
-    offset=match.index+word.length;
-    const button=document.createElement('button');
-    button.type='button';button.lang='ja';button.innerHTML=ruby(esc(word));
-    button.setAttribute('aria-pressed',String(word===selection?.word));
-    button.onclick=()=>{
-     selection={word,jp,cn:translations[i]||lineNow.cn};
-     dialogue.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
-     button.setAttribute('aria-pressed','true');
-     syncSelection();
-    };
-    dialogue.append(button);
+  if(!notebook.hidden||!lineNow)return;
+  const speaker=get('#speaker');
+  speaker.hidden=lineNow.staff;
+  speaker.textContent=lineNow.staff?'':current.name;
+  if(cn){
+   const lines=lineNow.jp.split('\n'),translations=lineNow.cn.split('\n');
+   const words=get('#words');
+   if(words.source!==lineNow||!words.querySelector('.readLine')){
+    words.source=lineNow;words.replaceChildren();
+    lines.forEach((jp,i)=>{
+     const span=document.createElement('span');span.className='readLine';
+     span.readingPair=pair(jp,translations[i]||lineNow.cn);
+     span.innerHTML=ruby(esc(jp));if(i)words.append('\n');words.append(span);
+    });
    }
-   dialogue.append(jp.slice(offset));
-  });
+  }else get('#words').innerHTML=ruby(esc(lineNow.jp.slice(0,letters)));
  }
+ let notePage=0;
+ const pages=document.createElement('div');pages.className='notePages';
+ bookViewport.after(pages);
  function renderVocabulary(){
-  get('#emptyVocab').hidden=vocabulary.size>0;
-  get('#savedWords').innerHTML=[...vocabulary].map(([word,example])=>
-   '<li><strong lang="ja">'+ruby(esc(word))+'</strong><div>'+esc(meaningOf(word)||'尚無中文釋義')+'</div>'+
-   (example?'<div class="wordExample" lang="ja">'+ruby(esc(example.jp))+'</div><div>'+esc(example.cn)+'</div>':
-    '<div class="wordExample">尚無例句</div>')+'</li>').join('');
+  const count=Math.max(1,Math.ceil(vocabulary.size/3));
+  notePage=Math.min(notePage,count-1);
+  pages.hidden=!rulesPage.hidden;
+  pages.innerHTML='<button type="button">‹ 前のページ</button><span>'+(notePage+1)+' / '+count+'</span><button type="button">次のページ ›</button>';
+  const [prev,next]=pages.querySelectorAll('button');
+  prev.disabled=!notePage;next.disabled=notePage+1>=count;
+  prev.onclick=()=>{notePage--;renderVocabulary()};
+  next.onclick=()=>{notePage++;renderVocabulary()};
+  bookViewport.scrollTop=0;
+  savedWords.replaceChildren();
+  for(const [word,example] of [...vocabulary].reverse().slice(notePage*3,notePage*3+3)){
+   const entry=document.createElement('li');
+   entry.innerHTML=example?.jp===word?'<strong lang="ja">'+ruby(esc(word))+'</strong><div lang="zh-Hant">'+esc(example.cn)+'</div>':'<strong lang="ja">'+ruby(esc(word))+'</strong><div lang="zh-Hant">'+esc(meaningOf(word)||'中国語訳なし')+'</div>'+
+    (example?'<div class="wordExample" lang="ja">'+ruby(esc(example.jp))+'</div><div lang="zh-Hant">'+esc(example.cn)+'</div>':
+     '<div class="wordExample">例文なし</div>');
+   const remove=document.createElement('button');
+   remove.type='button';remove.className='forgetWord';remove.textContent='削除';
+   remove.setAttribute('aria-label','削除 '+word);
+   remove.onclick=()=>{
+    vocabulary.delete(word);persistVocabulary();renderVocabulary();
+   };
+   entry.prepend(remove);savedWords.append(entry);
+  }
  }
- function showVocabulary(on){
-  get('#rulesPage').hidden=on;get('#vocabPage').hidden=!on;
-  rulesTab.setAttribute('aria-pressed',String(!on));vocabTab.setAttribute('aria-pressed',String(on));
- }
- function syncSelection(){
-  const saved=Boolean(vocabulary.get(selection?.word));
-  get('#selectedWord').textContent=selection?selection.word+' · '+meaningOf(selection.word):'點選對話裡的單字';
-  saveWord.textContent=saved?'已收藏':'收藏';saveWord.disabled=!selection||saved;
+ function showVocabulary(){
+  rulesPage.hidden=true;vocabPage.hidden=false;
+  notePage=0;renderVocabulary();bookTitle.textContent='ノート';bookTitle.lang='ja';
+  bookViewport.scrollTop=0;
  }
  function notebookMode(open){
   notebook.hidden=!open;
   root.classList.toggle('notebook-open',open);
   notebookKey.inert=open;notebookKey.setAttribute('aria-expanded',String(open));
-  desk.inert=open;station.inert=open||inStock();room.inert=tools.inert=open||!inStock();
-  get('#advanceSpeech').hidden=open;
-  if(open)selection=null;
-  get('.notebookActions').hidden=!open||!lineNow;
-  syncSelection();display();
+  desk.inert=open;station.inert=open||inStock();
+  room.inert=tools.inert=open||!inStock();
+  speech.hidden=open||!lineNow;
+  if(open){
+   get('#speaker').replaceChildren();
+   get('#words').replaceChildren();
+  }else display();
  }
  function openNotebook(){
-  if(!notebook.hidden||phase==='start'||phase==='over'||activeMove||dragId!==null||current?.waiting)return;
-  bookOpenedAt=performance.now();
+  if(!notebook.hidden||!current||['start','preparing','arriving','leaving','over'].includes(phase)||activeMove||dragId!==null||current.waiting)return;
+  language(false);bookOpenedAt=performance.now();
   clearTimeout(alarm);clearTimeout(expiry);clearInterval(heatingTimer);clearInterval(typing);
   remainingBell=deadline?Math.max(1,deadline-bookOpenedAt):0;
-  showVocabulary(true);notebookMode(true);closeBook.focus();
+  showVocabulary();notebookMode(true);closeBook.focus();
  }
  closeBook.onclick=()=>{
   if(notebook.hidden||!bookOpenedAt)return;
@@ -187,28 +200,77 @@ function startNight(){
   const paused=now-bookOpenedAt;
   bookOpenedAt=0;
   since+=paused;
-  if(lastError)lastError+=paused;
   notebookMode(false);notebookKey.focus();
   if(lineNow&&letters<lineNow.jp.length)startTyping();
   if(oven.classList.contains('busy')){heatUntil+=paused;heatingTimer=setInterval(updateHeating,100)}
   if(remainingBell){deadline=now+remainingBell;expiry=setTimeout(expire,remainingBell);remainingBell=0}
   else schedule();
  };
- rulesTab.onclick=()=>showVocabulary(false);
- vocabTab.onclick=()=>showVocabulary(true);
- saveWord.onclick=()=>{
-  if(!selection||vocabulary.get(selection.word))return;
-  vocabulary.set(selection.word,pair(selection.jp,selection.cn));
+ function persistVocabulary(){
   const entries=[...vocabulary].map(([word,example])=>example?{word,...example}:word);
   try{localStorage.setItem(vocabularyKey,JSON.stringify(entries))}catch{ /* Keep the in-session collection. */ }
-  renderVocabulary();showVocabulary(true);syncSelection();
- };
- function language(on){cn=on;eye.setAttribute('aria-pressed',String(on));display()}
- eye.onpointerdown=e=>{eye.setPointerCapture(e.pointerId);language(true)};
- for(const event of ['pointerup','pointercancel','lostpointercapture'])eye.addEventListener(event,()=>language(false));
+ }
+ let swayTimer,direction=1;
+ function swayGuest(){
+  const actor=get('.guest');
+  const duration=35+Math.random()*45;
+  direction*=-1;
+  actor.style.transition='transform '+duration+'ms linear';
+  actor.style.transform='translateX('+(direction*(.16+Math.random()*.56))+'cqw)';
+  swayTimer=setTimeout(swayGuest,duration);
+ }
+ let pointed=null,original='',pending=null;
+ function savePointed(){
+  if(!pointed||!pending||vocabulary.has(pending.jp))return;
+  vocabulary.set(pending.jp,{jp:pending.jp,cn:pending.cn,night:storyState.day});
+  persistVocabulary();notePage=0;
+ }
+ const fixedText={'ゴミ箱':'垃圾桶','紙袋':'紙袋','中華まん用袋':'包子袋','電子レンジ':'微波爐','できあがり':'加熱完成','レジ袋':'購物袋','第一夜':'第一夜'};
+ function targetOf(element){
+  const box=element.closest('.readLine,.keys button,#paperLabel,#bin,#takeBag,[data-wrap],#oven,.rack button,.goods em,.shiftClock span');
+  if(!box)return null;
+  return box.querySelector('small,b,#ovenText,span:last-child')||box;
+ }
+ function unpoint(){
+  if(!pointed)return;
+  pointed.classList.remove('translated');
+  if(pointed.id!=='ovenText'||pointed.textContent===pending?.cn)pointed.innerHTML=original;
+  pointed=null;
+ }
+ function point(el){
+  if(el===pointed)return;
+  unpoint();if(!el)return;
+  const jp=el.textContent.trim();
+  const value=el.readingPair||pair(jp,fixedText[jp]||chinese(jp));
+  if(!value.jp||!value.cn||/^\d+:/.test(jp))return;
+  original=el.innerHTML;pointed=el;pending=value;
+  el.classList.add('translated');
+  el.textContent=value.cn;
+ }
+ function language(on){
+  unpoint();pending=null;
+  cn=on;root.classList.toggle('readingMode',on);
+  eye.setAttribute('aria-pressed',String(on));
+  if(on&&lineNow){clearInterval(typing);letters=lineNow.jp.length}
+  display();MK.hold(on);
+  clearTimeout(swayTimer);
+  if(on&&!matchMedia('(prefers-reduced-motion: reduce)').matches)swayGuest();
+  else get('.guest').style.removeProperty('transform');
+ }
+ eye.onclick=()=>language(!cn);
  eye.oncontextmenu=e=>e.preventDefault();
- eye.onkeydown=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();language(true)}};
- eye.onkeyup=()=>language(false);eye.onblur=()=>language(false);
+ root.addEventListener('pointermove',e=>{
+  if(cn&&e.pointerType!=='touch')point(targetOf(e.target));
+ });
+ root.addEventListener('pointerleave',()=>{if(cn)unpoint()});
+ for(const type of ['pointerdown','click'])root.addEventListener(type,e=>{
+  if(!cn||eye.contains(e.target)||e.target.closest('#notebookKey')||e.target===arrow)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  if((type==='pointerdown'&&e.button===0)||(type==='click'&&!e.detail)){
+   point(targetOf(e.target));
+   savePointed();
+  }
+ },true);
  function pad(entries){
   keyboard=entries;keys.replaceChildren();
   for(const [p,fn,style] of entries){
@@ -218,7 +280,7 @@ function startNight(){
  }
  function message(p,staff=false,go=null){
   clearInterval(typing);lineNow=p?{...p,staff}:null;advanceText=go;
-  speech.hidden=!p;get('#arrow').hidden=!go;letters=0;
+  speech.hidden=!p||!notebook.hidden;get('#arrow').hidden=!go;letters=0;
   if(!p)return;
   if(p.voice&&p.voice.owner!=='player')Voices.say(p.voice);
   else if(p.parts)for(const voice of p.parts)Voices.say(voice);
@@ -230,7 +292,7 @@ function startNight(){
   typing=setInterval(()=>{letters++;display();if(letters>=lineNow.jp.length)clearInterval(typing)},38);
  }
  function advanceLine(){
-  if(!lineNow)return;
+  if(!lineNow||cn)return;
   if(!cn&&letters<lineNow.jp.length){letters=lineNow.jp.length;clearInterval(typing);display();return}
   if(advanceText){const go=advanceText;advanceText=null;go()}
  }
@@ -259,8 +321,8 @@ function startNight(){
  }
  function ecg(t){
   if(!notebook.hidden&&phase!=='start'){previous=t;requestAnimationFrame(ecg);return}
-  const strain=Math.min(1,stress)*Math.max(0,1-(t-lastError)/10500);
-  beat=(beat+Math.min(50,t-previous)*(1+strain*.2)/1700)%1;previous=t;
+  const beatsPerMinute=65+(100-nightScore())*.95;
+  beat=(beat+Math.min(50,t-previous)*beatsPerMinute/60000)%1;previous=t;
   ctx.clearRect(0,0,480,92);
   const firstPulse=Math.max(0,1-Math.abs(beat-.32)/.075);
   const secondPulse=Math.max(0,1-Math.abs(beat-.43)/.06);
@@ -284,13 +346,13 @@ function startNight(){
   requestAnimationFrame(ecg);
  }
  requestAnimationFrame(ecg);
+ function nightScore(){return Math.max(0,100-(errors?.length||0)*5)}
  function fault(type,question,selected,correct){
   errors.push({time:format(clock),type,question,selected,correct});bad.add(index);
-  const now=performance.now();stress=Math.min(1.6,.92+stress*Math.max(0,1-(now-lastError)/10500));lastError=now;
  }
  function expire(){
   if(!deadline)return;
-  deadline=0;fault('未按歡迎光臨','門鈴響起','兩秒內未按','兩秒內按歡迎光臨');schedule();
+  deadline=0;fault('あいさつ忘れ','入店音あり','2秒以内に押さなかった','2秒以内に「いらっしゃいませ」を押す');schedule();
  }
  function schedule(){
   clearTimeout(alarm);
@@ -308,7 +370,7 @@ function startNight(){
  function welcome(){
   callOut('いらっしゃいませ！');
   if(deadline&&performance.now()>=deadline)expire();
-  if(!deadline){fault('多按了歡迎光臨','沒有門鈴聲','按了歡迎光臨','不需按鍵');return}
+  if(!deadline){fault('あいさつのタイミングミス','入店音なし','「いらっしゃいませ」を押した','押さない');return}
   clearTimeout(expiry);deadline=0;schedule();
  }
  function fixed(){
@@ -333,7 +395,7 @@ function startNight(){
   current.waiting=true;clearTimeout(alarm);
   afterBell(()=>{current.waiting=false;clearTimeout(alarm);fn()});
  }
- function ask(prompt,answers,right,then,type='問句回答錯誤',staff=false){
+ function ask(prompt,answers,right,then,type='返答ミス',staff=false){
   message(prompt,staff);
   pad(shuf(answers.map((p,i)=>[p,()=>{
    Voices.stop();
@@ -348,15 +410,18 @@ function startNight(){
   const bagClass=x.wrap==='透明塑膠袋'?'sack clearBag':'sack';
   return '<span class="baggedFood">'+art+'<span class="'+bagClass+'" aria-hidden="true"></span></span>';
  }
- function addItem(x){
+ function addItem(x,arrivalIndex=null){
   const node=document.createElement('div');
   node.className='goods'+(productImage(x.name)?.group==='itemL'?' large':'');
   node.innerHTML=itemArt(x);node.setAttribute('aria-label',x.wrap?chinese(x.name)+'，'+x.wrap:chinese(x.name));
+  if(arrivalIndex!==null){
+   node.classList.add('goods-arriving');node.style.setProperty('--goods-delay',arrivalIndex*65+'ms');
+  }
   desk.append(node);x.node=node;current.items.push(x);
   if(x.name.endsWith('番')||x.heated){
    const tag=document.createElement('em');tag.textContent=x.heated?'♨':x.name;node.append(tag);
   }
-  movable(node,()=>!current.waiting&&dragId===null,target=>{
+  movable(node,()=>!current.waiting&&dragId===null&&['scan','change','receipt','done'].includes(phase),target=>{
    if(target===bin){
     node.remove();
     current.items.splice(current.items.indexOf(x),1);
@@ -400,10 +465,10 @@ function startNight(){
    <h3>ホットスナック</h3><div class="rack warm"></div>
   </section>
   <section class="tools" inert>
-   <button id="notebookKey" type="button" aria-label="筆記本" aria-haspopup="dialog" aria-expanded="false"></button>
+   <button id="notebookKey" type="button" aria-label="ノート" aria-haspopup="dialog" aria-expanded="false"></button>
    <div class="wraps">
-    <button data-wrap="小牛皮紙袋"><i class="sack"></i><span>小牛皮<br>紙袋</span></button>
-    <button data-wrap="透明塑膠袋"><i class="sack clearBag"></i><span>透明<br>塑膠袋</span></button>
+    <button data-wrap="小牛皮紙袋"><i class="sack"></i><span>紙袋</span></button>
+    <button data-wrap="透明塑膠袋"><i class="sack clearBag"></i><span>中華まん<br>用袋</span></button>
    </div>
    <button id="oven" class="appliance"><span id="window" class="applianceWindow"></span><span id="ovenText">電子レンジ</span></button>
   </section>`);
@@ -411,15 +476,15 @@ function startNight(){
  const notebookKey=get('#notebookKey');notebookKey.onclick=openNotebook;
  oven.before(takeBag);
  const arrow=document.createElement('button');arrow.id='switchSide';arrow.textContent='→';
- arrow.setAttribute('aria-label','前往商品區');desk.append(arrow);arrow.hidden=true;
+ arrow.setAttribute('aria-label','売り場へ');desk.append(arrow);arrow.hidden=true;
  let numbers=[],wrap=null,ovenItem=null,heatingTimer,heatUntil=0,activeMove=null;
  const inStock=()=>root.classList.contains('stock');
  function numberReading(n){return Scripts.kana(n).slice(0,-2)}
  function side(on){
-  home();language(false);clearTimeout(alarm);
+  home();unpoint();clearTimeout(alarm);
   root.classList.toggle('stock',on);if(!on)setTimeout(wire,340);
   room.inert=tools.inert=!on;station.inert=on;
-  arrow.textContent=on?'←':'→';arrow.setAttribute('aria-label',on?'回收銀機':'前往商品區');
+  arrow.textContent=on?'←':'→';arrow.setAttribute('aria-label',on?'レジに戻る':'売り場へ');
   if(!on){wire();schedule()}
  }
  arrow.onclick=()=>{
@@ -444,7 +509,7 @@ function startNight(){
   tobacco.replaceChildren();hot.replaceChildren();
   function stockButton(rack,name,title,price){
    const b=document.createElement('button');
-   b.innerHTML=productArt(name)+'<b>'+title+'</b>';
+   b.innerHTML=productArt(name)+'<b>'+esc(title)+'</b>';
    b.setAttribute('aria-label',chinese(name));rack.append(b);
    b.onclick=()=>{
     if(!inStock()||phase!=='scan'||activeMove||current.waiting||(rack===hot&&!wrap)||current.items.length>=5)return;
@@ -454,7 +519,7 @@ function startNight(){
    };
   }
   numbers.forEach((n,i)=>stockButton(tobacco,n+'番',n+'番',Scripts.cigPrice(n)));
-  HOT.forEach(([name,price])=>stockButton(hot,name,'¥'+price,price));
+  HOT.forEach(([name,price])=>stockButton(hot,name,name,price));
  }
  function selectWrap(name){
   wrap?.node.remove();
@@ -483,7 +548,8 @@ function startNight(){
  function issueTicket(){
   if(current.waiting||current.issued||current.kind!=='ticket'||phase!=='scan')return;
   current.issued=true;feed();
-  const ticket=document.createElement('div');ticket.className='goods large';ticket.innerHTML=productArt('チケット');desk.append(ticket);
+  const ticket=document.createElement('div');ticket.className='goods large';ticket.innerHTML=productArt('チケット');
+  desk.append(ticket);
   movable(ticket,()=>!current.waiting&&dragId===null,target=>{
    if(target!==bin)return;
    ticket.remove();current.issued=false;
@@ -547,27 +613,28 @@ function startNight(){
  oven.onclick=e=>{if(!e.detail)retrieve()};
  oven.style.touchAction='none';
  movable(oven,()=>!!ovenItem&&oven.classList.contains('ready'),target=>{if(target===desk||target===oven)retrieve()});
+ function bagName(name){return name==='透明塑膠袋'?'中華まん用袋':'紙袋'}
  function checkOrder(){
   const c=current;
-  if(c.bag!==!!c.tookBag)fault(c.bag?'漏給袋子':'給錯袋子',c.bagLine.jp,c.tookBag?'提供購物袋':'未取袋',c.bag?'取袋並刷碼':'不用袋子');
-  if((c.kind==='ticket')!==!!c.issued)fault(c.issued?'給錯票券':'未發券',c.prompt.jp,c.issued?'已發券':'未發券',c.kind==='ticket'?'按發券':'不發券');
+  if(c.bag!==!!c.tookBag)fault(c.bag?'レジ袋の渡し忘れ':'レジ袋の渡し間違い',c.bagLine.jp,c.tookBag?'レジ袋を渡した':'レジ袋を取らなかった',c.bag?'レジ袋を取ってスキャンする':'レジ袋は不要');
+  if((c.kind==='ticket')!==!!c.issued)fault(c.issued?'発券ミス':'未発券',c.prompt.jp,c.issued?'発券済み':'未発券',c.kind==='ticket'?'「発券」を押す':'発券しない');
   for(const x of c.order){
-   if(!c.items.includes(x))fault('漏結商品',c.prompt.jp,'丟掉'+chinese(x.name),'刷碼結帳');
+   if(!c.items.includes(x))fault('商品のスキャン漏れ',c.prompt.jp,x.name+'を捨てた','スキャンして会計する');
   }
   const selected=c.items.filter(x=>x.fromShelf);
   let matched=false;
   for(const x of selected){
    if(x.name===c.wanted&&!matched)matched=true;
-   else fault('給錯商品',c.prompt.jp,chinese(x.name),c.wanted&&!matched?chinese(c.wanted):'不加其他商品');
+   else fault('商品の間違い',c.prompt.jp,x.name,c.wanted&&!matched?c.wanted:'他の商品を追加しない');
    if(x.wrap){
     const correct=['肉まん','あんまん'].includes(x.name)?'透明塑膠袋':'小牛皮紙袋';
-    if(x.wrap!==correct)fault('熱食袋選錯',chinese(x.name)+'要用哪種袋子？',x.wrap,correct);
+    if(x.wrap!==correct)fault('包装ミス',x.name+'にはどの袋を使いますか？',bagName(x.wrap),bagName(correct));
    }
   }
-  if(c.wanted&&!selected.length)fault('漏給商品',c.prompt.jp,'未拿商品',chinese(c.wanted));
-  const heated=c.items.filter(x=>x.heated).map(x=>chinese(x.name));
-  const wanted=c.kind==='heat'?[chinese(c.order[0].name)]:[];
-  if(heated.join()!==wanted.join())fault('加熱錯誤',c.prompt.jp,heated.join('、')||'不加熱',wanted.join('、')||'不加熱');
+  if(c.wanted&&!selected.length)fault('商品の渡し忘れ',c.prompt.jp,'商品を取らなかった',c.wanted);
+  const heated=c.items.filter(x=>x.heated).map(x=>x.name);
+  const wanted=c.kind==='heat'?[c.order[0].name]:[];
+  if(heated.join()!==wanted.join())fault('温めミス',c.prompt.jp,heated.join('、')||'温めない',wanted.join('、')||'温めない');
  }
  function checkout(){
   if(phase!=='scan'||activeMove||ovenItem||!current.items.every(x=>x.read))return;
@@ -578,7 +645,7 @@ function startNight(){
    const sum=current.items.reduce((a,x)=>a+x.price,0);
    // Honor what was scanned even if it differs from the customer's order.
    const bill=sum===current.bill.sum?current.bill:Scripts.makeBill(sum,clerk);
-   ask(bill.total,bill.answers,0,receipt,'找零錯誤',true);
+   ask(bill.total,bill.answers,0,receipt,'お釣りの間違い',true);
   });
  }
  function receipt(){
@@ -601,16 +668,33 @@ function startNight(){
   if(activeMove)return;
   lockAction(()=>{
    if(current.gaveReceipt!==current.receipt){
-    fault(current.gaveReceipt?'給錯收據':'漏給收據',current.receiptLine.jp,
-     current.gaveReceipt?'放到桌面':'放入垃圾桶',current.receipt?'放到桌面':'放入垃圾桶');
+    fault(current.gaveReceipt?'レシートの渡し間違い':'レシートの渡し忘れ',current.receiptLine.jp,
+     current.gaveReceipt?'カウンターに置く':'ゴミ箱に捨てる',current.receipt?'カウンターに置く':'ゴミ箱に捨てる');
    }
-   callOut('次の方！');
-   if(++index===guests.length)settle();else arrive();
+   const record=memory(current.person.id);
+   record.streak=bad.has(index)?0:record.streak+1;persistStory();
+   stage('leaving',59);pad([]);
+   leaveGuest();
   });
  }
+ async function leaveGuest(){
+  const actor=get('.guest');
+  const goods=[...desk.querySelectorAll('.goods')];
+  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(animate){
+   const exits=goods.map(node=>node.animate([
+    {transform:'translateY(0)',opacity:1},
+    {transform:'translateY(-140%)',opacity:0}
+   ],{duration:300,easing:'ease-in',fill:'forwards'}));
+   await Promise.allSettled(exits.map(exit=>exit.finished));
+  }
+  for(const node of goods)node.remove();
+  await walkGuest(actor,true);
+  callOut('次の方！');
+  if(++index===guests.length)settle();else arrive();
+ }
  function beginScan(){
-  stage('scan',20);message(null);
-  current.order.forEach(x=>addItem(x));fixed();schedule();
+  stage('scan',20);message(null);fixed();schedule();
  }
  function drawReplies(c,bank){
   const category=Voices.sets.guest.find(([id])=>id===c.kind)?.[1];
@@ -625,56 +709,121 @@ function startNight(){
   c.replies=[rnd(good),...shuf([...wrong.values()]).slice(0,2)];
   c.right=0;
  }
- function arrive(){
+ const storageKey='parttime.story.v1';
+ let storyState;
+ try{storyState=JSON.parse(localStorage.getItem(storageKey))}catch{}
+ storyState??={day:1,people:{}};
+ function persistStory(){try{localStorage.setItem(storageKey,JSON.stringify(storyState))}catch{}}
+ function memory(id){
+  return storyState.people['id:'+id]??={meet:0,streak:0,like:0,done:[],next:'',answers:{}};
+ }
+ function meetGuest(){
+  const p=current.person,record=memory(p.id),story=p.story;
+  record.meet++;record.lastDay=storyState.day;persistStory();
+  if(!story?.enabled)return takeOrder();
+  const scenes=story.scenes;
+  const targets=new Set(scenes.flatMap(s=>s.answers.map(a=>a.next)).filter(Boolean));
+  const eligible=s=>s.rules.every(r=>{
+   if(r.type==='seen')return memory(r.value).meet>0;
+   if(r.type==='after')return record.done.includes(r.value);
+   const value={meet:record.meet,day:storyState.day,hour:Math.floor(clock/60),like:record.like,streak:record.streak}[r.type];
+   return r.op==='='?value===+r.value:r.op==='<='?value<=+r.value:value>=+r.value;
+  });
+  if(!scenes.some(s=>s.id===record.next))record.next='';
+  const scene=scenes.find(s=>s.jp&&!record.done.includes(s.id)&&(record.next?s.id===record.next:!targets.has(s.id))&&eligible(s));
+  if(!scene||Math.random()*100>=scene.chance)return takeOrder();
+  stage('story',0);
+  const finish=answer=>{
+   Voices.stop();
+   record.done.push(scene.id);
+   record.next=answer?.next||'';
+   if(answer){record.like+=Number(answer.like)||0;record.answers[scene.id]=answer.jp}
+   persistStory();takeOrder();
+  };
+  const prompt=pair(scene.jp,scene.cn||scene.jp);
+  prompt.voice={...Voices.normalize(p.voice),owner:'guest:'+p.id,text:scene.jp};
+  message(prompt,false,scene.answers.length?null:()=>finish(null));
+  pad(scene.answers.map(a=>[pair(a.jp,a.cn||a.jp),()=>finish(a),'choice']));
+ }
+
+ async function walkGuest(actor,leaving){
+  const atCounter={transform:'translateX(0)',opacity:1};
+  const offscreen={transform:'translateX('+(leaving?'115%':'-115%')+')',opacity:0};
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!leaving)actor.style.visibility='';
+  if(!reducedMotion){
+   actor.classList.add('walking');
+   const walk=actor.animate(leaving?[atCounter,offscreen]:[offscreen,atCounter],{
+    duration:700,easing:'ease-out',fill:'both'
+   });
+   await walk.finished.catch(()=>{});
+   if(leaving)actor.style.visibility='hidden';
+   walk.cancel();actor.classList.remove('walking');
+  }else if(leaving)actor.style.visibility='hidden';
+ }
+ async function arrive(){
   current=guests[index];
   try{localStorage.setItem(current.historyKey,current.scriptId)}catch{}
-  selectWrap(null);stage('reply',0);home();
+  selectWrap(null);stage('arriving',0);home();
   desk.querySelectorAll('.goods').forEach(node=>node.remove());
-  const actor=get('.guest');actor.style.animation='none';void actor.offsetWidth;actor.style.animation='';
+  const actor=get('.guest');
   current.voiceOwner=current.prompt.voice.owner;MK.show(current,actor);
+  await walkGuest(actor,false);
+  stage('reply',0);
+  current.order.forEach((x,i)=>addItem(x,i));
+  meetGuest();
+ }
+ function takeOrder(){
   const prompt=pair(current.prompt.jp+'\n'+current.bagLine.jp,current.prompt.cn+'\n'+current.bagLine.cn);
   prompt.parts=[current.prompt.voice,current.bagLine.voice];
   ask(prompt,current.replies,current.right,beginScan);
  }
  function settle(){
   stage('over',0);message(null);language(false);clearTimeout(expiry);deadline=0;
-  const score=100-errors.length*5;
+  const score=nightScore();
+  overlay.classList.add('nightResult');
+  overlay.classList.toggle('failed',score<90);
   overlay.hidden=false;
-  overlay.innerHTML=`<div class="paper"><h2>${score>=90?'存活':'未存活'}</h2>
-   <p>正確服務的客人<b>${guests.length-bad.size}/${guests.length}</b></p>
-   <p>出錯次數<b>${errors.length}</b></p><p>最終分數<b>${score}</b></p>
-   <button id="againNight">重新這一夜</button>
-   <button id="history" aria-expanded="false">出錯題型</button><div id="records" hidden></div></div>`;
+  overlay.innerHTML=`<h2 class="verdict">${score>=90?'生存':'生存失敗'}</h2><div class="paper">
+   <p>ミスなく接客できた人数<b>${guests.length-bad.size}/${guests.length}</b></p>
+   <p>ミスの回数<b>${errors.length}</b></p><p>最終スコア<b>${score}</b></p>
+   ${score>=90?'<button id="nextNight">次の夜へ</button>':''}<button id="againNight">今夜をやり直す</button>
+   <button id="history" aria-expanded="false">ミスの詳細</button><div id="records" hidden></div></div>`;
   const list=get('#records');
-  if(!errors.length)list.textContent='本夜沒有出錯。';
+  if(!errors.length)list.textContent='今夜はミスがありませんでした。';
   for(const err of errors){
    const d=document.createElement('details'),title=document.createElement('summary'),info=document.createElement('article');
    title.textContent=err.time+'　'+err.type;
-   info.textContent='問題　'+err.question+'\n你的答案　'+err.selected+'\n正確答案　'+err.correct;
+   info.textContent='問題　'+err.question+'\nあなたの回答　'+err.selected+'\n正解　'+err.correct;
    d.append(title,info);list.append(d);
   }
   get('#history').onclick=e=>{list.hidden=!list.hidden;e.currentTarget.setAttribute('aria-expanded',String(!list.hidden))};
+  if(get('#nextNight'))get('#nextNight').onclick=()=>{storyState.day++;persistStory();begin()};
   get('#againNight').onclick=begin;
  }
  async function begin(){
   if(phase==='preparing')return;
   phase='preparing';
+  overlay.classList.remove('nightResult','failed');
   Voices.stop();
 
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(Audio){audio??=new Audio();audio.resume()}
-  clearTimeout(alarm);clearTimeout(expiry);deadline=0;stress=0;index=0;bad=new Set();errors=[];
+  clearTimeout(alarm);clearTimeout(expiry);deadline=0;index=0;bad=new Set();errors=[];
   let cast;
   try{cast=await CharacterLibrary.active()}catch(e){CharacterLibrary.fail(e);return}
+  const nightName=storyState.day===1?'第一夜':'第 '+storyState.day+' 夜';
+  get('header span').textContent=nightName;get('#rulesPage h1').textContent=nightName;
   clerk=Voices.player();
   guests=[];
   Voices.clear();
   try{
    const roster=cast.map(person=>({person,options:(person.scripts||[]).filter(s=>
     s.lines?.slice(0,3).filter(x=>x?.text).length===3)})).filter(entry=>entry.options.length);
-   if(!roster.length)throw Error('請為至少一位出場客人儲存三句台詞，不需要配音。');
+   if(!roster.length)throw Error('登場するお客様を1人以上選び、セリフを3つ保存してください。音声は任意です。');
    const last=new Map();
-   while(guests.length<6){
+   const guestsPerNight=1; // 測試結算，正式版改回 6
+   while(guests.length<guestsPerNight){
     for(const {person,options} of shuf(roster)){
      const key='night.lastScript.'+person.id;
      if(!last.has(key)){
@@ -683,8 +832,8 @@ function startNight(){
      const choices=options.filter(s=>s.id!==last.get(key));
      const s=rnd(choices.length?choices:options);
      last.set(key,s.id);
-     guests.push({...Scripts.bind(s,person,clerk),historyKey:key,scriptId:s.id});
-     if(guests.length===6)break;
+     guests.push({...Scripts.bind(s,person,clerk),person,historyKey:key,scriptId:s.id});
+     if(guests.length===guestsPerNight)break;
     }
    }
   }catch(e){CharacterLibrary.fail(e);return}
@@ -692,7 +841,7 @@ function startNight(){
    const data=await (await fetch('dialogues.json',{cache:'no-store'})).json();
    for(const guest of guests)drawReplies(guest,data.玩家回話);
   }catch{ /* Keep the built-in choices when the dialogue file is unavailable. */ }
-  setupStock();overlay.hidden=true;closeBook.hidden=false;get('#begin')?.remove();
+  setupStock();overlay.hidden=true;closeBook.hidden=false;get('.notebookFooter')?.remove();
   notebookMode(false);arrive();
  }
  get('#begin').addEventListener('click',()=>{if(phase==='start')begin()},{once:true});

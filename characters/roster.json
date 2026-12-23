@@ -161,47 +161,6 @@
       "active": true,
       "scripts": [
         {
-          "id": "f28dfdb1-dc40-418f-9277-7cc02444bf27",
-          "kind": "heat",
-          "order": [
-            {
-              "name": "グラタン",
-              "price": 398
-            },
-            {
-              "name": "おにぎり",
-              "price": 140
-            }
-          ],
-          "bag": false,
-          "receipt": true,
-          "wanted": "",
-          "sum": 538,
-          "lines": [
-            {
-              "text": "グラタンだけ温めてください。",
-              "player": false
-            },
-            {
-              "text": "袋は結構です。",
-              "player": false
-            },
-            {
-              "text": "レシートもお願いします。",
-              "player": false
-            },
-            {
-              "text": "いらっしゃいませ！",
-              "player": true
-            },
-            {
-              "text": "次の方！",
-              "player": true
-            }
-          ],
-          "ready": false
-        },
-        {
           "id": "d3ad6d15-314f-4acb-8ec2-40d15d7dbb69",
           "kind": "cig",
           "order": [],
@@ -350,6 +309,47 @@
             },
             {
               "text": "レシート、いただけますか？",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": true
+        },
+        {
+          "id": "1041cd7a-8740-4fb8-b39a-b244d8111fde",
+          "kind": "heat",
+          "order": [
+            {
+              "name": "パスタ",
+              "price": 430
+            },
+            {
+              "name": "おにぎり",
+              "price": 140
+            }
+          ],
+          "bag": false,
+          "receipt": true,
+          "wanted": "",
+          "sum": 570,
+          "lines": [
+            {
+              "text": "温めるのはパスタだけでお願いします。",
+              "player": false
+            },
+            {
+              "text": "エコバッグがあるので、袋は不要です。",
+              "player": false
+            },
+            {
+              "text": "すみません、レシートをもらってもいいですか？",
               "player": false
             },
             {
@@ -542,6 +542,31 @@
           "ready": false
         }
       ]
+    },
+    {
+      "name": "松本 七海",
+      "voice": {
+        "gender": "male",
+        "ref": "01",
+        "pitch": 3,
+        "rate": 1,
+        "lines": {},
+        "seed": 851219,
+        "maleVoice": "Rocko",
+        "prompt": "[shy tone]"
+      },
+      "look": {
+        "ht": 0,
+        "head": 5,
+        "hair": 5,
+        "eye": 6,
+        "mouth": 0,
+        "body": 9,
+        "skin": 0,
+        "hc": 2
+      },
+      "id": "72f250a7-6fcd-4a99-b27e-57f74da90c83",
+      "active": true
     }
   ],
   "player": {
@@ -559,7 +584,7 @@
     "seed": 42,
     "volume": 1,
     "owner": "player",
-    "prompt": ""
+    "prompt": "[detached tone]"
   },
-  "revision": 88
+  "revision": 95
 }

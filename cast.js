@@ -50,7 +50,16 @@ function skin(img,style,facial=false){
  }
  ctx.putImageData(pixels,0,0);versions[style]=layer;return layer;
 }
-function render(v,blink=false,open=false){const canvas=mk(),x=canvas.getContext("2d");const L=[skin(I.body[v.body],v.skin),skin(I.head[v.head],v.skin),skin((open?I.mouthOpen:I.mouth)[v.mouth],v.skin,true),skin((blink?I.eyeC:I.eye)[v.eye],v.skin,true),hair(I.hair[v.hair],HC[v.hc])];
+function render(v,blink=false,open=false,dark=0){const canvas=mk(),x=canvas.getContext("2d");const L=[skin(I.body[v.body],v.skin),skin(I.head[v.head],v.skin),skin((open?I.mouthOpen:I.mouth)[v.mouth],v.skin,true),skin((blink?I.eyeC:I.eye)[v.eye],v.skin,true),hair(I.hair[v.hair],HC[v.hc])];
+if(dark>0){
+ const eyes=mk(),ctx=eyes.getContext('2d');
+ ctx.drawImage(L[3],0,0);
+ ctx.globalCompositeOperation='source-atop';
+ ctx.globalAlpha=dark;
+ ctx.fillStyle='#000';
+ ctx.fillRect(0,0,W,H);
+ L[3]=eyes;
+}
 const h=(v.ht-1)*7,cut=[96,108,120,184,190,196,202],rows=[];for(let r=0;r<H;r++){const hit=h&&cut.includes(r);if(hit&&h<0)continue;rows.push(r);if(hit&&h>0)rows.push(r)}
 x.clearRect(0,0,W,H);L.forEach(c=>rows.forEach((r,i)=>x.drawImage(c,0,r,W,1,0,i+H-rows.length,W,1)));
 return canvas}

@@ -68,3 +68,17 @@
 .scriptList .scriptLine button{background:var(--bg);color:var(--fg);font-size:16px;min-width:28px;margin:0;padding:5px}
 .scriptList .scriptLine button:disabled{opacity:.3}
 .scriptList .scriptLine button[title="重新生成本句配音"]{color:var(--a);border:1px solid var(--a)}
+
+#studioTabs{flex-wrap:wrap}
+#studioTabs button{white-space:nowrap;padding:9px 6px;font-size:14px}
+#dailyPanel,#storyPanel{width:min(410px,90vw);max-height:74vh;overflow:auto;background:var(--card);border-radius:12px;padding:12px;box-sizing:border-box}
+#studio :is(#dailyPanel,#storyPanel)[hidden]{display:none}
+#storyPanel details{margin:12px 0;border:1px solid #8885;padding:10px;border-radius:8px}
+#storyPanel summary{cursor:grab;font-weight:bold;padding:4px}
+#storyPanel .branchRow{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:7px 0}
+#storyPanel :is(input,textarea,select),#dailyPanel>select{padding:7px;box-sizing:border-box;max-width:100%;min-width:0;border-radius:5px;border:1px solid #8887;font:inherit}
+#storyPanel input{flex:1;width:80px}
+#storyPanel textarea,#storyPanel>select,#dailyPanel>select{width:100%;margin:5px 0}
+#storyPanel button{padding:6px 9px;font-size:14px}
+#storyPanel small{display:block;line-height:1.6}
+#storyPanel [role=status]{position:sticky;bottom:0;background:var(--card);padding:6px}

@@ -16,7 +16,8 @@ form,.entry{display:flex;align-items:center;gap:8px;padding:10px;background:var(
 h2{margin:4px 0 12px}
 input{accent-color:var(--a)}
 </style><link rel="stylesheet" href="voice.css"></head><body><main><canvas id="c" width="128" height="219"></canvas><section id="studio">
-<nav id="studioTabs" aria-label="角色設定"><button aria-controls="lookPanel" aria-pressed="true">隨機人物</button><button aria-controls="voicePanel" aria-pressed="false">配音</button></nav>
+<nav id="studioTabs" aria-label="角色設定"><button aria-controls="lookPanel" aria-pressed="true">外觀</button><button aria-controls="voicePanel" aria-pressed="false">配音</button><button aria-controls="dailyPanel" aria-pressed="false">日常對話</button><button aria-controls="storyPanel" aria-pressed="false">劇情</button></nav>
+<div id="dailyPanel" hidden></div><div id="storyPanel" hidden></div>
 <div id="voiceJobs" aria-live="polite"></div><div id="lookPanel"><button id="go">隨機換一位客人</button><details class="voiceOptions"><summary>外觀設定</summary><div id="rows"></div></details><p><label><input type="checkbox" id="bk" checked> 眨眼</label>　<label><input type="checkbox" id="talkPreview" checked> 動嘴</label></p><p>外觀編號（可貼進角色資料）</p><code id="code"></code>
 </div></section><section><h2>角色管理</h2>
 <form id="editor">
@@ -28,7 +29,7 @@ input{accent-color:var(--a)}
 <input id="personName" aria-label="角色名稱" required maxlength="24" placeholder="角色名稱"><button id="save" disabled>儲存角色</button><button type="button" class="secondary" id="cancel" hidden>取消編輯</button></form>
 <div id="notice" role="status"></div>
 <p id="count"></p><div id="roster"></div>
-<p>勾選「出場」的角色會輪流登場。先按「隨機台詞」確認客人需求，再按「生成配音」。玩家台詞請到「配音 → 玩家」補齊。</p>
+<p>勾選「出場」的角色會輪流登場。在「日常對話」設定點單，在「劇情」設定額外對話。</p>
 <a class="action" id="play" href="parttime1.html?portrait">開始 PARTTIME →</a>
 <p id="tip"></p>
 <button id="exportList">匯出名單</button> <button id="importList">匯入名單</button>

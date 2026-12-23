@@ -147,20 +147,26 @@ button:focus-visible{outline:3px solid #fff}
 <script src="scripts.js"></script><script src="cast.js"></script>
 <script>window.MK=(()=>{
 let timer,token=0;
-let speak=()=>{};
+let speak=()=>{},hold=()=>{},held=false;
 addEventListener('voice-mouth',e=>speak(e.detail));
 function show(c,el){const frames=new Map();const t=++token;clearInterval(timer);el.style.setProperty('--customer-art','none');let n=0;
 const paint=async(b,o)=>{await Cast.ready;
-const key=b*2+o;
-if(!frames.has(key))frames.set(key,Cast.render(c.look,b,o).toDataURL());
+const shade=held?Math.min(16,Math.floor((performance.now()-started)/110)):0;
+if(held){b=0;o=1}
+const key=shade*4+b*2+o;
+if(!frames.has(key))frames.set(key,Cast.render(c.look,b,o,shade/32).toDataURL());
 const u=frames.get(key);if(t==token)el.style.setProperty('--customer-art','url('+u+')')};paint(0,0);
-let opened=0;
+let opened=0,started=performance.now();
+hold=on=>{
+ if(held===on)return;
+ held=on;started=performance.now();paint(0,opened);
+};
 speak=({owner,open})=>{
  const next=Number(!!open&&!!c.voiceOwner&&owner===c.voiceOwner);
  if(next!==opened){opened=next;paint(Number(n>0&&n%20===0),opened)}
 };
 timer=setInterval(()=>{n++;paint(Number(n%20===0),opened)},150)}
-return{show}})();</script>
+return{show,hold:on=>hold(on)}})();</script>
 <script>
 const $=id=>document.getElementById(id),st=$('stage');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -265,7 +271,7 @@ function registerProducts(group,names){
 }
 registerProducts('bottel',['緑茶','飲料水']);
 registerProducts('item',['レシート','おにぎり','サンドイッチ','即席麺','プリン','ガム','唐揚げ','竜田揚げ','フランク','コロッケ','肉まん','あんまん','たばこ']);
-registerProducts('itemL',['レジ袋','申込用紙','チケット','弁当','パスタ','グラタン']);
+registerProducts('itemL',['レジ袋','筆記本','小牛皮紙袋','透明塑膠袋','申込用紙','チケット','弁当','パスタ','グラタン']);
 function productImage(name){
  return productImages.get(/^\d+番$/.test(name)?'たばこ':name.split('\n')[0]);
 }
