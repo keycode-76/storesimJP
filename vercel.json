@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/parttime1.html?portrait=1",
+      "permanent": false
+    }
+  ]
+}

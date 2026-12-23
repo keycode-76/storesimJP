@@ -7,6 +7,12 @@ window.CharacterLibrary=(()=>{
   state=await r.json();
  }
  async function init(editor=false){
+  if(!editor && location.origin!=='http://127.0.0.1:8765'){
+   const response=await fetch('characters/roster.json');
+   if(!response.ok)throw Error('無法載入線上角色名單。');
+   state=await response.json();
+   return;
+  }
   await send('library');
   if(editor&&!state.revision){
    const people=Cast.read();
