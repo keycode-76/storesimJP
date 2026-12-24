@@ -1,6 +1,6 @@
 """Loopback-only bridge for the character editor and night shift."""
 from japanese_reading import reading
-import time, hashlib, http.server, json, math, os, pathlib, subprocess, tempfile, threading
+import time, hashlib, http.server, json, math, os, pathlib, re, subprocess, tempfile, threading
 import urllib.parse, urllib.request, webbrowser
 
 P=pathlib.Path
@@ -71,7 +71,6 @@ def roster(action,data):
 api='http://127.0.0.1:8080/v1/'
 origin='http://127.0.0.1:8765'
 files={'dialogues.json','scripts.js','script-editor.js','library.js','random.html','parttime1.html','editor.js','cast.js','voices.js','voice-editor.js','voice.css','night.js','night.css','backgroung.jpeg','background/1.jpeg'}
-files.update(p.as_posix() for p in P('item').glob('*.png'))
 files.update(p.as_posix() for p in P('characters/body').glob('*.png'))
 lock=threading.Lock()
 progress={}
@@ -183,7 +182,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Cache-Control','no-store')
         super().end_headers()
     def send_head(self):
-        if urllib.parse.urlsplit(self.path).path not in {'/'+f for f in files}:
+        path=urllib.parse.urlsplit(self.path).path
+        item_png=(
+            re.fullmatch(r'/item/[A-Za-z0-9_-]+\.png',path)
+            and P(self.directory,path[1:]).resolve().parent==P(self.directory).resolve()/'item'
+        )
+        if path[1:] not in files and not item_png:
             self.send_error(404);return
         return super().send_head()
     def do_POST(self):

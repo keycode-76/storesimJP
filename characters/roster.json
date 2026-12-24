@@ -98,7 +98,7 @@
               "player": false
             },
             {
-              "text": "レシートもお願いします。",
+              "text": "レシート、いただけますか？",
               "player": false
             },
             {
@@ -221,6 +221,43 @@
             }
           ],
           "ready": false
+        },
+        {
+          "id": "fbda6767-5f34-4775-babb-29995c8249f7",
+          "kind": "bill",
+          "order": [
+            {
+              "name": "払込票",
+              "price": 1240
+            }
+          ],
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 1240,
+          "lines": [
+            {
+              "text": "この払込票の支払いをお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋は結構です。",
+              "player": false
+            },
+            {
+              "text": "レシートは不要です。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
         }
       ],
       "story": {
@@ -229,24 +266,25 @@
           {
             "id": "eccd3974-c039-4068-a4e8-7064c9ed09be",
             "title": "初次見面",
-            "rules": [
-              {
-                "type": "meet",
-                "op": ">",
-                "value": 0
-              }
-            ],
-            "jp": "こんばんは。ここに来るのは初めてです。",
+            "jp": "こんばんは。ここに来るのは初めてです",
+            "cn": "晚上好。我是第一次來這裡。",
             "answers": [
               {
-                "jp": "何かお探しですか？",
-                "next": "15bd90b6-4838-49d3-b0f3-dc4241d45427"
+                "jp": "そうなんですね。",
+                "cn": "這樣子啊。",
+                "next": "",
+                "defaultReply": true,
+                "acknowledgement": "そうなんですね。"
               },
               {
-                "jp": "いらっしゃいませ。",
-                "next": ""
+                "jp": "何かお探しですか？",
+                "cn": "您在找什麼嗎？",
+                "next": "15bd90b6-4838-49d3-b0f3-dc4241d45427"
               }
-            ]
+            ],
+            "conditions": {
+              "meet": 0
+            }
           },
           {
             "id": "15bd90b6-4838-49d3-b0f3-dc4241d45427",
@@ -254,6 +292,12 @@
             "jp": "実は、道で緑茶を拾ったんです。",
             "cn": "其實，我在路上撿到了一瓶綠茶。",
             "answers": [
+              {
+                "jp": "はい。",
+                "cn": "好的。",
+                "next": "",
+                "defaultReply": true
+              },
               {
                 "jp": "そうだったんですか。",
                 "cn": "原來是這樣啊。",
@@ -270,19 +314,34 @@
             "cn": "這瓶綠茶，你要買嗎？",
             "products": [
               {
-                "name": "緑茶"
+                "name": "緑茶",
+                "qty": 1
               }
             ],
-            "answers": []
+            "answers": [
+              {
+                "jp": "買います。",
+                "cn": "我買。",
+                "buy": true,
+                "saleChoice": "buy",
+                "next": ""
+              },
+              {
+                "jp": "買いません。",
+                "cn": "我不買。",
+                "saleChoice": "decline",
+                "next": ""
+              }
+            ]
           }
         ]
       }
     },
     {
-      "name": "タパ・クリスナ",
+      "name": "シャイボーイ",
       "voice": {
         "gender": "male",
-        "ref": "m02",
+        "ref": "m06",
         "pitch": 4,
         "rate": 1.2,
         "lines": {},
@@ -307,11 +366,11 @@
           "order": [],
           "bag": true,
           "receipt": true,
-          "wanted": "12番",
-          "sum": 623,
+          "wanted": "たばこ",
+          "sum": 583,
           "lines": [
             {
-              "text": "あと、じゅうにばんもお願いします。",
+              "text": "たばこを一つください。",
               "player": false
             },
             {
@@ -331,7 +390,51 @@
               "player": true
             }
           ],
-          "ready": true
+          "ready": false
+        },
+        {
+          "id": "4699ea8d-21bc-4db8-b2ec-4fcca0baa79d",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "パスタ",
+              "price": 430,
+              "heat": true
+            },
+            {
+              "name": "おにぎり",
+              "price": 140
+            }
+          ],
+          "bag": true,
+          "receipt": true,
+          "wanted": "",
+          "sum": 573,
+          "lines": [
+            {
+              "text": "パスタとおにぎりを1つずついただきたいのですが、パスタは温めていただけますか？",
+              "player": false
+            },
+            {
+              "text": "袋に入れてください。",
+              "player": false
+            },
+            {
+              "text": "すみません、レシートをもらってもいいですか？",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true,
+          "manualOrderLine": true
         }
       ]
     },
@@ -339,7 +442,7 @@
       "name": "エディ・カレン",
       "voice": {
         "gender": "male",
-        "ref": "m03",
+        "ref": "m05",
         "pitch": -1,
         "rate": 1,
         "lines": {},
@@ -365,12 +468,12 @@
           "kind": "simple",
           "order": [
             {
-              "name": "ガム",
-              "price": 110
+              "name": "チョコレート",
+              "price": 150
             },
             {
-              "name": "ガム",
-              "price": 110
+              "name": "チョコレート",
+              "price": 150
             },
             {
               "name": "緑茶",
@@ -381,17 +484,17 @@
               "price": 140
             }
           ],
-          "bag": false,
+          "bag": true,
           "receipt": false,
           "wanted": "",
-          "sum": 510,
+          "sum": 593,
           "lines": [
             {
-              "text": "ガムを2つ、緑茶を1本、おにぎりを1つお願いします。",
+              "text": "チョコレートを2つ、緑茶を1本、おにぎりを1つお願いします。",
               "player": false
             },
             {
-              "text": "袋は結構です。",
+              "text": "袋も一枚お願いします。",
               "player": false
             },
             {
@@ -409,6 +512,51 @@
           ],
           "ready": false,
           "customOrder": true
+        },
+        {
+          "id": "f8471016-8259-4588-9a23-1cd3e360d31b",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "焼き鳥",
+              "price": 180,
+              "heat": true
+            },
+            {
+              "name": "アメリカンドッグ",
+              "price": 180,
+              "heat": true
+            }
+          ],
+          "bag": true,
+          "receipt": false,
+          "wanted": "",
+          "sum": 363,
+          "lines": [
+            {
+              "text": "焼き鳥とアメリカンドッグを1つずつお願いします。両方とも温めてください。",
+              "player": false
+            },
+            {
+              "text": "袋も一枚お願いします。",
+              "player": false
+            },
+            {
+              "text": "レシートは不要です。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true,
+          "manualOrderLine": true
         }
       ],
       "story": {
@@ -500,7 +648,7 @@
       "voice": {
         "gender": "male",
         "ref": "m03",
-        "pitch": 0,
+        "pitch": -1,
         "rate": 1.1,
         "lines": {},
         "seed": 6191,
@@ -578,7 +726,7 @@
               "player": false
             },
             {
-              "text": "すみません、レシートをもらってもいいですか？",
+              "text": "レシート、もらえますか？",
               "player": false
             },
             {
@@ -591,6 +739,61 @@
             }
           ],
           "ready": false
+        },
+        {
+          "id": "39d2de19-84d0-4f59-88b2-0bf2ac81a195",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "アイスキャンディー",
+              "price": 120
+            },
+            {
+              "name": "アイスキャンディー",
+              "price": 120
+            },
+            {
+              "name": "アイスキャンディー",
+              "price": 120
+            },
+            {
+              "name": "アイスキャンディー",
+              "price": 120
+            },
+            {
+              "name": "アイスキャンディー",
+              "price": 120
+            }
+          ],
+          "bag": true,
+          "receipt": true,
+          "wanted": "",
+          "sum": 603,
+          "lines": [
+            {
+              "text": "アイスキャンディーを5本ください。",
+              "player": false
+            },
+            {
+              "text": "袋を分けてもらえますか？",
+              "player": false
+            },
+            {
+              "text": "レシート、もらえますか？",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true,
+          "manualOrderLine": true
         }
       ]
     },
@@ -649,6 +852,45 @@
             }
           ],
           "ready": false
+        },
+        {
+          "id": "642ce715-bd51-45c4-a15a-f50b203ebc5e",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "ノート",
+              "price": 180
+            }
+          ],
+          "bag": false,
+          "receipt": true,
+          "wanted": "",
+          "sum": 180,
+          "lines": [
+            {
+              "text": "こちらのノートを1ついただけますか？",
+              "player": false
+            },
+            {
+              "text": "袋は結構です。",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true,
+          "manualOrderLine": true
         }
       ],
       "story": {
@@ -658,6 +900,7 @@
             "id": "c8c802d7-38d3-4c84-8393-1d6f8b8b4819",
             "title": "劇情1 有賣筆嗎",
             "jp": "ここ、ペンは売っていますか？あ、やっぱりいいです。持っていますから。",
+            "cn": "這裡有賣筆嗎？啊，還是不用了，我有帶筆。",
             "next": "945d4ec3-154a-4587-8056-edb6de5a0292",
             "answers": [
               {
@@ -676,6 +919,7 @@
             "id": "818aafde-ead0-437d-a6f5-22f9a0f19e53",
             "title": "劇情2 蘋果",
             "jp": "ここ、りんごは売っていますか？うちのりんごが、もうすぐなくなるんです。面倒ですね。",
+            "cn": "這裡有賣蘋果嗎？我家的蘋果快吃完了。真麻煩啊。",
             "next": "01ee66ea-d8bb-4d2c-a6a7-30bfd53620fc",
             "answers": [
               {
@@ -752,6 +996,7 @@
               },
               {
                 "jp": "GTAのおかげじゃないですか？",
+                "cn": "這不是多虧了 GTA 嗎？",
                 "next": "7094126b-37d6-460a-bbff-b8c48c8e69a9"
               }
             ],
@@ -782,9 +1027,9 @@
       "name": "青木 拓海",
       "voice": {
         "gender": "male",
-        "ref": "m03",
-        "pitch": 3,
-        "rate": 1,
+        "ref": "m04",
+        "pitch": 1,
+        "rate": 1.05,
         "lines": {},
         "seed": 948633,
         "prompt": "[excited]"
@@ -811,21 +1056,21 @@
               "price": 1800
             }
           ],
-          "bag": true,
-          "receipt": true,
+          "bag": false,
+          "receipt": false,
           "wanted": "",
-          "sum": 1803,
+          "sum": 1800,
           "lines": [
             {
               "text": "この申込用紙で映画のチケットをお願いします。",
               "player": false
             },
             {
-              "text": "袋も一枚お願いします。",
+              "text": "シールだけで大丈夫です。",
               "player": false
             },
             {
-              "text": "レシートもお願いします。",
+              "text": "レシートは不要です。",
               "player": false
             },
             {
@@ -837,7 +1082,54 @@
               "player": true
             }
           ],
-          "ready": true
+          "ready": false
+        },
+        {
+          "id": "c9c482a3-1793-4bd0-97aa-bf719e4946a5",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "飲料水",
+              "price": 100
+            },
+            {
+              "name": "飲料水",
+              "price": 100
+            },
+            {
+              "name": "ポテトチップス",
+              "price": 160
+            }
+          ],
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 360,
+          "lines": [
+            {
+              "text": "ドリンク2本と、ポテトチップス1袋ください。",
+              "player": false
+            },
+            {
+              "text": "シールだけで大丈夫です。",
+              "player": false
+            },
+            {
+              "text": "レシートは不要です。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true,
+          "manualOrderLine": true
         }
       ]
     },
@@ -866,15 +1158,25 @@
       "scripts": [
         {
           "id": "fe912819-0b10-4f8e-a620-284ae889b452",
-          "kind": "hot",
-          "order": [],
+          "kind": "simple",
+          "order": [
+            {
+              "name": "アメリカンドッグ",
+              "price": 180
+            },
+            {
+              "name": "グラタン",
+              "price": 398,
+              "heat": true
+            }
+          ],
           "bag": true,
           "receipt": false,
-          "wanted": "フランク",
-          "sum": 183,
+          "wanted": "",
+          "sum": 581,
           "lines": [
             {
-              "text": "フランク、一つもらえますか？",
+              "text": "アメリカンドッグとグラタンを一つずつお願いします。グラタンをレンジでお願いします。",
               "player": false
             },
             {
@@ -894,7 +1196,53 @@
               "player": true
             }
           ],
-          "ready": false
+          "ready": false,
+          "customOrder": true,
+          "manualOrderLine": true
+        },
+        {
+          "id": "e99712fe-8e68-404e-9f66-e907ba60dcdf",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "アイスキャンディー",
+              "price": 120
+            },
+            {
+              "name": "焼き鳥",
+              "price": 180,
+              "heat": true
+            }
+          ],
+          "bag": true,
+          "receipt": false,
+          "wanted": "",
+          "sum": 303,
+          "lines": [
+            {
+              "text": "アイスキャンディーを1つ、焼き鳥を1つお願いします。焼き鳥をレンジでお願いします。",
+              "player": false
+            },
+            {
+              "text": "レジ袋を一枚いただけますか？",
+              "player": false
+            },
+            {
+              "text": "レシートは大丈夫です。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true,
+          "manualOrderLine": true
         }
       ]
     },
@@ -903,7 +1251,7 @@
       "voice": {
         "gender": "male",
         "ref": "m05",
-        "pitch": 2,
+        "pitch": -2,
         "rate": 1,
         "lines": {},
         "seed": 851219,
@@ -912,7 +1260,7 @@
       },
       "look": {
         "ht": 0,
-        "head": 5,
+        "head": 6,
         "hair": 5,
         "eye": 5,
         "mouth": 0,
@@ -928,21 +1276,26 @@
           "kind": "simple",
           "order": [
             {
-              "name": "サンドイッチ",
-              "price": 260
+              "name": "メロンパン",
+              "price": 150
             },
             {
               "name": "おにぎり",
               "price": 140
+            },
+            {
+              "name": "あんまん",
+              "price": 150,
+              "heat": true
             }
           ],
           "bag": false,
           "receipt": true,
           "wanted": "",
-          "sum": 400,
+          "sum": 440,
           "lines": [
             {
-              "text": "サンドイッチを1つ、おにぎりを1つお願いします。",
+              "text": "メロンパンとおにぎりとあんまんを1つずついただきたいです。あんまんは温めていただけますか？",
               "player": false
             },
             {
@@ -963,32 +1316,10 @@
             }
           ],
           "ready": false,
-          "customOrder": true
+          "customOrder": true,
+          "manualOrderLine": true
         }
       ]
-    },
-    {
-      "name": "佐々木 直樹",
-      "voice": {
-        "gender": "female",
-        "ref": "",
-        "pitch": 0,
-        "rate": 1,
-        "lines": {},
-        "seed": 617058
-      },
-      "look": {
-        "ht": 2,
-        "head": 0,
-        "hair": 0,
-        "eye": 9,
-        "mouth": 9,
-        "body": 7,
-        "skin": 0,
-        "hc": 4
-      },
-      "id": "ab925b91-a50a-4458-b8be-ea67ead9ca66",
-      "active": true
     },
     {
       "name": "琉璃 風",
@@ -1015,15 +1346,24 @@
       "scripts": [
         {
           "id": "ab113d78-22f3-42ad-b304-4fb4814adebe",
-          "kind": "hot",
-          "order": [],
+          "kind": "simple",
+          "order": [
+            {
+              "name": "唐揚げ",
+              "price": 220
+            },
+            {
+              "name": "絆創膏",
+              "price": 220
+            }
+          ],
           "bag": false,
           "receipt": true,
-          "wanted": "唐揚げ",
-          "sum": 220,
+          "wanted": "",
+          "sum": 440,
           "lines": [
             {
-              "text": "唐揚げ、一つもらえますか？",
+              "text": "唐揚げを1つ、絆創膏を1つお願いします。",
               "player": false
             },
             {
@@ -1032,6 +1372,44 @@
             },
             {
               "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true
+        },
+        {
+          "id": "3857d7bb-b3b4-4fec-a2ec-7d5587552fb1",
+          "kind": "bill",
+          "order": [
+            {
+              "name": "払込票",
+              "price": 3470
+            }
+          ],
+          "bag": false,
+          "receipt": true,
+          "wanted": "",
+          "sum": 3470,
+          "lines": [
+            {
+              "text": "この払込票の支払いをお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋は大丈夫です。",
+              "player": false
+            },
+            {
+              "text": "すみません、レシートをもらってもいいですか？",
               "player": false
             },
             {
@@ -1065,5 +1443,5 @@
     "owner": "player",
     "prompt": "[detached tone]"
   },
-  "revision": 137
+  "revision": 160
 }

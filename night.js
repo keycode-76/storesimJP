@@ -2,10 +2,11 @@ function startNight(){
  document.body.classList.add('vertical');
  const root=document.createElement('main');
  root.id='night';document.body.append(root);
+ const eyeIcon='<svg viewBox="0 0 42 26" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 13Q21 -9 40 13Q21 35 2 13Z"/><circle cx="21" cy="13" r="6"/><circle cx="21" cy="13" r="2" fill="currentColor"/></svg>';
  root.innerHTML=`
- <div class="shop"><div class="guest"></div></div>
- <header><div class="shiftClock"><span>第一夜</span><time>00:00</time></div><canvas width="480" height="92" aria-label="心電図"></canvas><button id="eye" aria-label="中国語表示の切り替え" aria-pressed="false"><svg viewBox="0 0 42 26" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 13Q21 -9 40 13Q21 35 2 13Z"/><circle cx="21" cy="13" r="6"/><circle cx="21" cy="13" r="2" fill="currentColor"/></svg></button></header>
- <div class="counter"><button id="takeBag">${productArt('レジ袋')}<small data-cn="購物袋">レジ袋</small></button></div>
+ <div class="shop"><div class="guest" aria-hidden="true"><canvas class="customer-frame"></canvas></div></div>
+ <header><div class="shiftClock"><span>第一夜</span><time>00:00</time></div><button id="eye" aria-label="中国語表示の切り替え" aria-pressed="false">${eyeIcon}</button></header>
+ <div class="counter"></div>
  <div class="station">
   <div class="machine">
    <div id="turnover"><span data-cn="當前營業額">現在の売上</span><output id="turnoverAmount">0円</output></div>
@@ -25,21 +26,22 @@ function startNight(){
  <svg class="wire"><path stroke="#090b0c" stroke-width="4" fill="none"/></svg>
  <div id="speech" hidden><span id="speaker"></span><span id="words"></span><button id="advanceSpeech" aria-label="会話を進める"><span id="arrow">▼</span></button></div>
  <section class="notebookOverlay" role="dialog" aria-labelledby="bookTitle" aria-modal="true">
-  <div class="notebook">
-   <div class="notebookBar"><h2 id="bookTitle" lang="ja">勤務ルール</h2><button id="closeBook" type="button" hidden>閉じる</button></div>
+  <div class="notebook" lang="ja">
+   <div class="notebookBar"><h2 id="bookTitle" data-cn="工作規則">勤務ルール</h2><button id="closeBook" type="button" aria-label="閉じる" hidden>×</button></div>
    <div class="notebookPage" id="rulesPage">
     <ul data-rule-page>
-     <li>目のボタンを押すと中国語で表示され、もう一度押すと日本語に戻ります。</li>
-     <li>スキャナーを商品までドラッグして読み取ります。</li>
-     <li>カウンターの矢印で売り場を切り替えます。ホットスナックは袋を選んでから取り、温めた商品はレンジから取り出してください。</li>
+     <li data-cn="按眼睛按鈕可顯示中文，再按一次就切回日文。">目のボタンを押すと中国語で表示され、もう一度押すと日本語に戻ります。</li>
+     <li data-cn="把掃描器拖到商品上掃描。">スキャナーを商品までドラッグして読み取ります。</li>
+     <li data-cn="用櫃檯的箭頭切換到賣場。取熱食前先選袋子，加熱完成後記得把商品從微波爐拿出來。">カウンターの矢印で売り場を切り替えます。ホットスナックは袋を選んでから取り、温めた商品はレンジから取り出してください。</li>
     </ul>
     <ul data-rule-page hidden>
-     <li>レシートが必要なときはカウンターへドラッグします。不要なときは、そのまま「次の方」を押します。</li>
-     <li>チケットは申込用紙を読み取ってから発券し、印刷されたチケットをカウンターに渡します。</li>
+     <li data-cn="客人需要收據時，把收據拖到櫃檯。不需要時，直接按「下一位」。">レシートが必要なときはカウンターへドラッグします。不要なときは、そのまま「次の方」を押します。</li>
+     <li data-cn="先掃描票券申請單，再發券，並把印出的票券拖到櫃檯。">チケットは申込用紙を読み取ってから発券し、印刷されたチケットをカウンターに渡します。</li>
+     <li data-cn="繳費時，先掃描繳費單，再按「繳費」。找零後，把收據拖到櫃檯交給客人。">料金のお支払いは、払込票を読み取ってから「料金収納」を押します。お釣りを渡したら、レシートをカウンターに置いてください。</li>
     </ul>
    </div>
    <nav class="rulePages" aria-label="勤務ルールのページ">
-    <button id="prevRule" type="button" aria-controls="rulesPage">← 前のページ</button>
+    <button id="prevRule" type="button" aria-controls="rulesPage" data-cn="← 上一頁">← 前のページ</button>
     <span id="rulePageNumber" aria-live="polite"></span>
     <button id="nextRule" type="button" aria-controls="rulesPage">次のページ →</button>
    </nav>
@@ -50,6 +52,7 @@ function startNight(){
  const readings={
   '次の方':'つぎのかた','会計':'かいけい','領収書':'りょうしゅうしょ','発券':'はっけん','注文':'ちゅうもん','金額':'きんがく','合計':'ごうけい','現金':'げんきん','預':'あず','釣':'つ','円':'えん','袋':'ふくろ','一枚':'いちまい','一つ':'ひとつ','不要':'ふよう','必要':'ひつよう','温':'あたた','願':'ねが','店員':'てんいん','客':'きゃく','弁当':'べんとう','緑茶':'りょくちゃ','飲料水':'いんりょうすい','即席麺':'そくせきめん','唐揚げ':'からあげ','竜田揚げ':'たつたあげ','肉':'にく','番':'ばん','申込用紙':'もうしこみようし','映画':'えいが','受':'う','取':'と','入':'い','渡':'わた','結構':'けっこう','大丈夫':'だいじょうぶ','以上':'いじょう','作':'つく','商品':'しょうひん','選':'えら','支払':'しはら','少々':'しょうしょう','待':'ま','確認':'かくにん','買':'か','何':'なん','希望':'きぼう','持':'も','帰':'かえ','出':'だ','用意':'ようい','方':'かた','下':'くだ','印刷':'いんさつ','済':'ず','全部':'ぜんぶ','枚':'まい','手':'て','紙':'かみ','先':'さき','次':'つぎ','客様':'きゃくさま'
  };
+ Object.assign(readings,{'払込票':'はらいこみひょう','料金収納':'りょうきんしゅうのう','天ぷら':'てんぷら','焼き鳥':'やきとり'});
  const pattern=new RegExp(Object.keys(readings).sort((a,b)=>b.length-a.length).join('|'),'g');
  const ruby=s=>s.replace(pattern,j=>'<ruby>'+j+'<rt>'+readings[j]+'</rt></ruby>');
  const pair=(jp,cn)=>({jp,cn});
@@ -58,6 +61,7 @@ function startNight(){
  let cn=false,clock=0,index=0,current,guests,guestErrors=[],phase='start',audio,keyboard=[],lineNow,advanceText,typing,letters=0;
  let turnover=0;
  const notebook=get('.notebookOverlay'),closeBook=get('#closeBook');
+ const gameHeader=eye.parentElement;
  const rulePages=notebook.querySelectorAll('[data-rule-page]'),prevRule=get('#prevRule'),nextRule=get('#nextRule');
  let rulePage=0;
  function showRulePage(index){
@@ -67,7 +71,7 @@ function startNight(){
   prevRule.disabled=rulePage===0;
   const lastPage=rulePage===rulePages.length-1;
   const canBegin=lastPage&&phase==='start';
-  nextRule.textContent=canBegin?'勤務開始':'次のページ →';
+  setText(nextRule,canBegin?'勤務開始':'次のページ →',canBegin?'開始上班':'下一頁 →');
   nextRule.classList.toggle('startShift',canBegin);
   nextRule.disabled=lastPage&&!canBegin;
  }
@@ -116,7 +120,7 @@ function startNight(){
  function notebookMode(open){
   notebook.hidden=!open;
   root.classList.toggle('notebook-open',open);
-  eye.inert=open;
+  (open?notebook:gameHeader).append(eye);
   notebookKey.inert=open;notebookKey.setAttribute('aria-expanded',String(open));
   desk.inert=open;station.inert=open||inStock();
   room.inert=tools.inert=open||!inStock();
@@ -145,7 +149,11 @@ function startNight(){
  function language(on){
   cn=on;
   root.classList.toggle('readingMode',on);
+  notebook.firstElementChild.lang=on?'zh-Hant':'ja';
+  if(eye.parentElement===overlay)overlay.lang=on?'zh-Hant':'ja';
   eye.setAttribute('aria-pressed',String(on));
+  eye.setAttribute('aria-label',on?'切換中日文':'中国語表示の切り替え');
+  closeBook.setAttribute('aria-label',on?'關閉':'閉じる');
   for(const el of root.querySelectorAll('[data-cn]')){
    el.dataset.jp??=el.textContent;
    el.textContent=on?el.dataset.cn:el.dataset.jp;
@@ -193,42 +201,6 @@ function startNight(){
   o.frequency.value=freq;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(amp,t+.012);
   v.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+duration);
  }
- const canvas=get('canvas'),ctx=canvas.getContext('2d');
- let beat=0,previous=performance.now();
- const trace=[[0,49],[.14,49],[.19,43],[.23,49],[.33,49],[.37,57],[.414,14],[.46,70],[.51,49],[.62,49],[.69,39],[.76,49],[1,49]];
- function wave(x){
-  const i=trace.findIndex(([u])=>u>=x);
-  if(i<=0)return 49;
-  const [a,y]=trace[i-1],[b,z]=trace[i];
-  return y+(z-y)*(x-a)/(b-a);
- }
- function ecg(t){
-  if(!notebook.hidden&&phase!=='start'){previous=t;requestAnimationFrame(ecg);return}
-  const beatsPerMinute=65;
-  beat=(beat+Math.min(50,t-previous)*beatsPerMinute/60000)%1;previous=t;
-  ctx.clearRect(0,0,480,92);
-  const firstPulse=Math.max(0,1-Math.abs(beat-.32)/.075);
-  const secondPulse=Math.max(0,1-Math.abs(beat-.43)/.06);
-  const heartScale=1+firstPulse*.28+secondPulse*.15;
-  ctx.save();
-  ctx.translate(22,46);ctx.scale(heartScale,heartScale);
-  ctx.fillStyle='#ff303b';ctx.font='42px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText('♥',0,0);
-  ctx.restore();
-  ctx.lineCap='round';ctx.lineWidth=3.5;
-  const head=Math.min(1,beat*1.3);
-  for(let k=0;k<88;k++){
-   const x=head-k/175;
-   if(x<=0)break;
-   const u=Math.max(0,x-1/175);
-   ctx.strokeStyle='rgba(255,38,48,'+((1-k/88)*Math.min(1,(1-beat)*5))+')';
-   ctx.beginPath();ctx.moveTo(57+416*u,wave(u));ctx.lineTo(57+416*x,wave(x));ctx.stroke();
-  }
-  ctx.save();ctx.globalAlpha=Math.min(1,(1-beat)*6);ctx.shadowColor='#ff202b';ctx.shadowBlur=12;
-  ctx.fillStyle='#ff4a54';ctx.beginPath();ctx.arc(57+416*head,wave(head),5,0,2*Math.PI);ctx.fill();ctx.restore();
-  requestAnimationFrame(ecg);
- }
- requestAnimationFrame(ecg);
  function fault(type,question,selected,correct){
   guestErrors.push({time:format(clock),type,question,selected,correct});
  }
@@ -237,7 +209,9 @@ function startNight(){
   const scan=phase==='scan';
   const entries=[];
   if(scan&&ticketFormScanned())entries.push([pair('発券','出票'),current.ticketPrinted?null:issueTicket]);
-  entries.push([pay,scan&&!ovenItem&&current.items.every(x=>x.read)?checkout:null,'pay']);
+  const billing=scan&&current.kind==='bill';
+  const ready=scan&&!ovenItem&&current.items.every(x=>x.read)&&(!billing||billFormScanned());
+  entries.push([billing?pair('料金収納','繳費'):pay,ready?checkout:null,'pay']);
   if(!scan)entries.push([next,['receipt','done'].includes(phase)?finishGuest:null]);
   pad(entries);
   syncStock();
@@ -246,11 +220,12 @@ function startNight(){
   phase=name;tick(minutes);
   syncStock();
  }
- function ask(prompt,answers,right,then,type='返答ミス',staff=false){
+ function ask(prompt,answers,right,then,type=pair('返答ミス','回答錯誤'),staff=false){
   message(prompt,staff);
+  const errorAnswer=answer=>answer.value==null?answer:pair(answer.jp,answer.value+' 日圓');
   pad(shuf(answers.map((p,i)=>[p,()=>{
    Voices.stop();
-   if(i!==right)fault(type,prompt.jp,p.jp,answers[right].jp);
+   if(i!==right)fault(type,prompt,errorAnswer(p),errorAnswer(answers[right]));
    then(i);
   },'choice'])));
  }
@@ -267,7 +242,10 @@ function startNight(){
    node.type='button';
    node.tabIndex=inStock()?0:-1;
   }
-  node.className='goods'+(productImage(x.name)?.group==='itemL'?' large':'');
+  node.className='goods';
+  if(isTicketForm(x))node.classList.add('ticketForm');
+  else if(productImage(x.name)?.group==='itemL')node.classList.add('large');
+  node.classList.toggle('heated',!!x.heated);
   node.innerHTML=itemArt(x);node.setAttribute('aria-label',x.wrap?chinese(x.name)+'，'+x.wrap:chinese(x.name));
   if(arrivalIndex!=null){
    node.classList.add('goods-arriving');node.style.setProperty('--goods-delay',arrivalIndex*65+'ms');
@@ -278,12 +256,15 @@ function startNight(){
  function addItem(x,arrivalIndex=null){
   const node=placeItem(x,arrivalIndex);
   x.node=node;current.items.push(x);
-  if(x.name.endsWith('番')||x.heated){
-   const tag=document.createElement('em'),text=x.heated?'♨':x.name;
-   setText(tag,text,chinese(text));node.append(tag);
+  if(x.name.endsWith('番')||isBillForm(x)){
+   const tag=document.createElement('em');
+   if(isBillForm(x))setText(tag,x.price+'円',x.price+' 日圓');
+   else setText(tag,x.name,chinese(x.name));
+   node.append(tag);
   }
   movable(node,()=>dragId===null&&phase==='scan',target=>{
-   if(target===oven&&phase==='scan'&&!x.heated&&!ovenItem)heatItem(x);
+   if(x.shelfProduct&&target?.classList.contains('rack'))returnToShelf(x,target);
+   else if(target===oven&&phase==='scan'&&!isBillForm(x)&&!x.heated&&!ovenItem)heatItem(x);
   },x.shelfProduct?()=>returnToShelf(x):null);
  }
  function removeCounterItem(x){
@@ -292,10 +273,12 @@ function startNight(){
   if(x.name==='レジ袋')current.tookBag=false;
   fixed();
  }
- function returnToShelf(x){
+ function returnToShelf(x,target=x.shelfProduct.rack){
   if(!inStock()||!x.node.isConnected)return;
-  if(shelfView(x.shelfProduct.cabinet)!==stockView){
-   const {jp,cn}=shelfNames[x.shelfProduct.cabinet];
+  const originalRack=x.shelfProduct.rack;
+  if(target!==originalRack||shelfView(x.shelfProduct.cabinet)!==stockView){
+   const heading=originalRack.previousElementSibling;
+   const {jp=heading.textContent,cn}=heading.dataset;
    setStockFeedback(jp+'に戻してください。','請放回'+cn+'。');
    return;
   }
@@ -330,7 +313,6 @@ function startNight(){
  };
  for(const event of ['pointerup','pointercancel','lostpointercapture'])reader.addEventListener(event,home);
  addEventListener('blur',home);addEventListener('resize',wire);
- const takeBag=get('#takeBag');
  root.insertAdjacentHTML('beforeend',`
   <section class="stockRoom" inert>
    <nav class="stockTabs" aria-label="売り場">
@@ -343,22 +325,28 @@ function startNight(){
    </div>
    <div class="stockShelves" data-stock-view="cold" hidden>
     <section class="stockShelf"><h3 data-cn="冷藏食品">冷蔵食品</h3><div class="rack" data-shelf="coldMeals" data-cabinet="cold"></div></section>
-    <section class="stockShelf"><h3 data-cn="飲料・甜點">飲み物・デザート</h3><div class="rack" data-shelf="coldDrinks" data-cabinet="cold"></div></section>
+   <section class="stockShelf"><h3 data-cn="冷藏商品・飲料">冷蔵商品・飲み物</h3><div class="rack" data-shelf="coldDrinks" data-cabinet="cold"></div></section>
    </div>
    <div id="stockFeedback" role="status" hidden></div>
   </section>
   <section class="tools" inert>
-   <button id="notebookKey" type="button" aria-label="勤務ルール" aria-haspopup="dialog" aria-expanded="false"></button>
+   <button id="takeBag" class="toolBox" type="button">
+    <img src="item/itemL_box_0001.png" alt=""><span class="toolLabel" data-cn="購物袋">レジ袋</span>
+   </button>
    <div class="wraps">
-    <button data-wrap="小牛皮紙袋"><i class="sack"></i><span data-cn="紙袋">紙袋</span></button>
-    <button data-wrap="透明塑膠袋"><i class="sack clearBag"></i><span data-cn="包子袋">中華まん用袋</span></button>
+    <img src="item/itemL_box_0003.png" alt="">
+    <button type="button" data-wrap="小牛皮紙袋"><span class="toolLabel" data-cn="紙袋">紙袋</span></button>
+    <button type="button" data-wrap="透明塑膠袋"><span class="toolLabel" data-cn="透明塑膠袋">中華まん用袋</span></button>
    </div>
    <button id="oven" class="appliance"><span id="window" class="applianceWindow"></span><span id="ovenText">電子レンジ</span></button>
+   <button id="notebookKey" class="toolBox" type="button" aria-haspopup="dialog" aria-expanded="false">
+    <img src="item/itemL_box_0002.png" alt=""><span class="toolLabel" data-cn="值班規則">勤務ルール</span>
+   </button>
   </section>`);
  const oven=get('#oven'),room=get('.stockRoom'),tools=get('.tools'),station=get('.station');
+ const takeBag=get('#takeBag');
  const notebookKey=get('#notebookKey');notebookKey.onclick=openNotebook;
- oven.before(takeBag);
- const arrow=document.createElement('button');arrow.id='switchSide';arrow.textContent='→';
+ const arrow=document.createElement('button');arrow.id='switchSide';arrow.type='button';
  arrow.setAttribute('aria-label','売り場へ');desk.append(arrow);arrow.hidden=true;
  const stock=new Map(),racks=[...room.querySelectorAll('.rack')],stockTabs=room.querySelectorAll('[data-stock-tab]');
  const shelfNames={regular:pair('商品棚','一般商品櫃'),warm:pair('ホット棚','熟食櫃'),cold:pair('冷蔵棚','冷藏櫃')};
@@ -371,7 +359,7 @@ function startNight(){
   setStockFeedback();
   root.classList.toggle('stock',on);if(!on)setTimeout(wire,340);
   room.inert=tools.inert=!on;station.inert=on;
-  arrow.textContent=on?'←':'→';arrow.setAttribute('aria-label',on?'レジに戻る':'売り場へ');
+  arrow.setAttribute('aria-label',on?'レジに戻る':'売り場へ');
   syncStock();
   if(!on)wire();
  }
@@ -382,7 +370,7 @@ function startNight(){
  station.addEventListener('transitionend',wire);
  function canSwitch(){return ['story','reply','scan','change','receipt','done'].includes(phase)}
  function syncStock(){
-  const scan=phase==='scan';
+  const scan=phase==='scan'&&current.kind!=='bill';
   arrow.hidden=!canSwitch();
   takeBag.disabled=!scan||ovenItem?.name==='レジ袋';
   takeBag.setAttribute('aria-pressed',String(scan&&!!current.tookBag));
@@ -406,7 +394,7 @@ function startNight(){
  }
  for(const button of stockTabs)button.onclick=()=>showStockView(button.dataset.stockTab);
  function takeShelfProduct(product){
-  if(!inStock()||phase!=='scan'||activeMove||dragId!==null||current.items.length>=5)return;
+  if(!inStock()||phase!=='scan'||current.kind==='bill'||activeMove||dragId!==null||current.items.length>=5)return;
   if(product.cabinet==='warm'&&!wrap){
    setStockFeedback('先に袋を選んでください。','請先選擇熟食袋。');
    return;
@@ -425,21 +413,17 @@ function startNight(){
   showStockView('main');
   stock.clear();
   const rows={
-   regular:['ポテトチップス','メロンパン','ベーグル','即席麺','ガム','絆創膏','カイロ','ノート','たばこ'],
-   warm:['唐揚げ','竜田揚げ','コロッケ','フランク','肉まん','あんまん'],
-   coldMeals:['弁当','パスタ','グラタン','おにぎり','サンドイッチ'],
-   coldDrinks:['緑茶','飲料水','プリン','アイスキャンディー']
+   regular:ITEM,warm:HOT,coldMeals:HEAT,coldDrinks:[...ITEM_COLD,...DRINKS]
   };
   for(const rack of racks){
-   const names=rows[rack.dataset.shelf];
    rack.replaceChildren();
-   for(const name of names){
+   for(const [name,price] of rows[rack.dataset.shelf]){
     const button=document.createElement('button');
     button.type='button';button.className='stockProduct';
     button.dataset.size=productImage(name)?.group||'item';
     button.innerHTML=productArt(name)+'<b></b>';
     setText(button.querySelector('b'),name,chinese(name));
-    const product={name,price:Scripts.orderProducts.get(name),cabinet:rack.dataset.cabinet,button};
+    const product={name,price,cabinet:rack.dataset.cabinet,rack,button};
     stock.set(name,product);
     button.onclick=()=>takeShelfProduct(product);
     rack.append(button);
@@ -448,6 +432,13 @@ function startNight(){
   for(const purchase of counterPurchases()){
    if(purchase.slot!=null)purchase.stocked=true;
    delete purchase.slot;
+   const previousName=purchase.name;
+   purchase.name=Scripts.productName(previousName);
+   const inventory=purchaseState().inventory;
+   if(purchase.stocked&&previousName!==purchase.name&&inventory?.[previousName]>0){
+    inventory[previousName]--;
+    inventory[purchase.name]=(inventory[purchase.name]||0)+1;
+   }
   }
   persistStory();syncStock();renderCounterPurchases();
  }
@@ -501,8 +492,12 @@ function startNight(){
  };
  function feed(){sound(235,0,.16,.04)}
  function isTicketForm(item){return item.name.startsWith('申込用紙')}
+ function isBillForm(item){return item.name==='払込票'}
  function ticketFormScanned(){
   return current.kind==='ticket'&&current.items.some(x=>x.read&&isTicketForm(x));
+ }
+ function billFormScanned(){
+  return current.kind==='bill'&&current.items.some(x=>x.read&&isBillForm(x));
  }
  function issueTicket(){
   if(phase!=='scan'||activeMove||current.ticketPrinted||!ticketFormScanned())return;
@@ -513,10 +508,13 @@ function startNight(){
  function printSlip(name,deliveryPhase,onDelivered){
   feed();
   const stub=document.createElement('div');stub.className='stub';stub.innerHTML=productArt(name);
+  if(name==='チケット')stub.classList.add('ticketSlip');
   get('#paperKey').append(stub);
   movable(stub,()=>phase===deliveryPhase,target=>{
    if(target!==desk)return;
-   stub.className='goods';desk.append(stub);
+   stub.classList.replace('stub','goods');
+   if(name==='レシート')stub.classList.add('counterReceipt');
+   desk.append(stub);
    onDelivered();
   });
  }
@@ -582,7 +580,7 @@ function startNight(){
  function retrieve(){
   if(!ovenItem||!oven.classList.contains('ready'))return;
   const x=ovenItem;ovenItem=null;x.heated=true;x.node.hidden=false;
-  const mark=document.createElement('em');mark.textContent='♨';x.node.append(mark);
+  x.node.classList.add('heated');
   oven.classList.remove('ready');get('#window').replaceChildren();
   setText(get('#ovenText'),'電子レンジ','微波爐');
   fixed();
@@ -590,38 +588,51 @@ function startNight(){
  oven.onclick=e=>{if(!e.detail)retrieve()};
  oven.style.touchAction='none';
  movable(oven,()=>!!ovenItem&&oven.classList.contains('ready'),target=>{if(target===desk||target===oven)retrieve()});
- function bagName(name){return name==='透明塑膠袋'?'中華まん用袋':'紙袋'}
+ function bagName(name){return name==='透明塑膠袋'?pair('中華まん用袋','透明塑膠袋'):pair('紙袋','紙袋')}
  function checkOrder(){
   const c=current;
-  if(c.bag!==!!c.tookBag)fault(c.bag?'レジ袋の渡し忘れ':'レジ袋の渡し間違い',c.bagLine.jp,c.tookBag?'レジ袋を渡した':'レジ袋を取らなかった',c.bag?'レジ袋を取ってスキャンする':'レジ袋は不要');
+  if(c.bag!==!!c.tookBag){
+   fault(c.bag?pair('レジ袋の渡し忘れ','忘了給購物袋'):pair('レジ袋の渡し間違い','多給了購物袋'),c.bagLine,
+    c.tookBag?pair('レジ袋を渡した','給了購物袋'):pair('レジ袋を取らなかった','沒有拿購物袋'),
+    c.bag?pair('レジ袋を取ってスキャンする','拿購物袋並掃描'):pair('レジ袋は不要','不用購物袋'));
+  }
   if(c.kind==='ticket'&&!c.gaveTicket){
-   fault(c.ticketPrinted?'チケットの渡し忘れ':'未発券',c.prompt.jp,
-    c.ticketPrinted?'印刷したチケットを渡さなかった':'発券しなかった','申込用紙を読み取り、発券したチケットを渡す');
+   fault(c.ticketPrinted?pair('チケットの渡し忘れ','忘了交付票券'):pair('未発券','沒有出票'),c.prompt,
+    c.ticketPrinted?pair('印刷したチケットを渡さなかった','沒有交付印好的票券'):pair('発券しなかった','沒有出票'),
+    pair('申込用紙を読み取り、発券したチケットを渡す','掃描申請單，印出並交付票券'));
   }
   const expected=new Map();
   for(const x of c.order){
    if(stock.has(x.name))expected.set(x.name,(expected.get(x.name)??0)+1);
-   else if(!c.items.includes(x))fault('商品のスキャン漏れ',c.prompt.jp,x.name+'をスキャンしなかった','スキャンして会計する');
+   else if(!c.items.includes(x)){
+    fault(pair('商品のスキャン漏れ','漏掃商品'),c.prompt,
+     pair(x.name+'をスキャンしなかった','沒有掃描'+chinese(x.name)),pair('スキャンして会計する','掃描後結帳'));
+   }
   }
   if(c.wanted)expected.set(c.wanted,(expected.get(c.wanted)??0)+1);
   for(const x of c.items.filter(x=>x.shelfProduct)){
    const count=expected.get(x.name)??0;
    if(count)expected.set(x.name,count-1);
-   else fault('商品の間違い',c.prompt.jp,x.name,'注文された商品だけを取る');
+   else fault(pair('商品の間違い','拿錯商品'),c.prompt,pair(x.name,chinese(x.name)),
+    pair('注文された商品だけを取る','只拿客人點的商品'));
    if(x.wrap){
     const correct=['肉まん','あんまん'].includes(x.name)?'透明塑膠袋':'小牛皮紙袋';
-    if(x.wrap!==correct)fault('包装ミス',x.name+'にはどの袋を使いますか？',bagName(x.wrap),bagName(correct));
+    if(x.wrap!==correct)fault(pair('包装ミス','包裝錯誤'),
+     pair(x.name+'にはどの袋を使いますか？',chinese(x.name)+'要用哪一種袋子？'),bagName(x.wrap),bagName(correct));
    }
   }
   for(const [name,count] of expected){
-   if(count)fault('商品の渡し忘れ',c.prompt.jp,name+'が'+count+'点足りない',name+'を取る');
+   if(count)fault(pair('商品の渡し忘れ','漏拿商品'),c.prompt,
+    pair(name+'が'+count+'点足りない',chinese(name)+'還少 '+count+' 件'),pair(name+'を取る','拿取'+chinese(name)));
   }
-  const heated=c.items.filter(x=>x.heated).map(x=>x.name);
-  const wanted=c.heatName?[c.heatName]:[];
-  if(heated.join()!==wanted.join())fault('温めミス',c.prompt.jp,heated.join('、')||'温めない',wanted.join('、')||'温めない');
+  const heated=c.items.filter(x=>x.heated).map(x=>x.name).sort();
+  const wanted=[...c.heatNames].sort();
+  const heatList=names=>pair(names.join('、')||'温めない',names.map(chinese).join('、')||'不加熱');
+  if(heated.join()!==wanted.join())fault(pair('温めミス','加熱錯誤'),c.prompt,heatList(heated),heatList(wanted));
  }
  function checkout(){
   if(phase!=='scan'||activeMove||ovenItem||!current.items.every(x=>x.read))return;
+  if(current.kind==='bill'&&!billFormScanned())return;
   home();
   checkOrder();
   get('#paperKey .stub')?.remove();
@@ -636,9 +647,9 @@ function startNight(){
   persistStory();
   stage('change',40);
   const sum=current.items.reduce((a,x)=>a+x.price,0);
-  const sales=current.items.filter(x=>!isTicketForm(x)).reduce((a,x)=>a+x.price,0);
+  const sales=current.items.filter(x=>!isTicketForm(x)&&!isBillForm(x)).reduce((a,x)=>a+x.price,0);
   const bill=sum===current.bill.sum?current.bill:Scripts.makeBill(sum);
-  ask(bill.total,bill.answers,0,()=>{setTurnover(turnover+sales);receipt()},'お釣りの間違い',true);
+  ask(bill.total,bill.answers,0,()=>{setTurnover(turnover+sales);receipt()},pair('お釣りの間違い','找零錯誤'),true);
  }
  function receipt(){
   stage('receipt',52);message(current.receiptLine);fixed();
@@ -651,8 +662,9 @@ function startNight(){
   if(!['receipt','done'].includes(phase)||activeMove)return;
   const gaveReceipt=!!current.gaveReceipt;
   if(gaveReceipt!==current.receipt){
-   fault(gaveReceipt?'レシートの渡し間違い':'レシートの渡し忘れ',current.receiptLine.jp,
-    gaveReceipt?'カウンターに置く':'渡さずに次のお客様へ',current.receipt?'カウンターに置く':'渡さずに次のお客様へ');
+   const handoff=given=>given?pair('カウンターに置く','把收據放到櫃檯'):pair('渡さずに次のお客様へ','不給收據，接待下一位');
+   fault(gaveReceipt?pair('レシートの渡し間違い','多給了收據'):pair('レシートの渡し忘れ','忘了給收據'),
+    current.receiptLine,handoff(gaveReceipt),handoff(current.receipt));
   }
   sendOffGuest();
  }
@@ -692,7 +704,7 @@ function startNight(){
   stage('scan',20);message(null);fixed();
  }
  function drawReplies(c,bank){
-  const category=Voices.sets.guest.find(([id])=>id===c.kind)?.[1];
+  const category=Voices.sets.guest.find(([id])=>id===c.replyKind)?.[1];
   const pool=bank?.[category];
   const valid=x=>typeof x?.jp==='string'&&x.jp.trim()&&typeof x.cn==='string'&&x.cn.trim();
   const key=x=>x.jp.normalize('NFKC').replace(/[\s。、!?]/g,'');
@@ -746,7 +758,8 @@ function startNight(){
   }
   function playScene(currentScene,incomingProduct){
    const products=Scripts.sceneProducts(currentScene).flatMap(({name,qty})=>Array.from({length:qty},()=>({name})));
-   if(Scripts.storyProducts.has(incomingProduct))products.push({name:incomingProduct});
+   const incomingName=Scripts.productName(incomingProduct);
+   if(Scripts.storyProducts.has(incomingName))products.push({name:incomingName});
    const offer=products.length>0;
    const prices=new Map();
    for(const {name} of products){
@@ -815,7 +828,7 @@ function startNight(){
   selectWrap(null);stage('arriving',0);home();
   desk.querySelectorAll('.goods:not(.pendingStock)').forEach(node=>node.remove());
   const actor=get('.guest');
-  current.voiceOwner=current.prompt.voice.owner;MK.show(current,actor);
+  current.voiceOwner=current.prompt.voice.owner;await MK.show(current,actor);
   await walkGuest(actor,false);
   stage('reply',0);
   meetGuest();
@@ -823,34 +836,56 @@ function startNight(){
  function takeOrder(){
   stage('reply',0);
   const c=current;
-  c.heatName=c.kind==='heat'?c.order[0]?.name:null;
   c.order.filter(x=>!stock.has(x.name)).forEach((x,i)=>addItem(x,i));
-  const prompt=pair(c.prompt.jp+'\n'+c.bagLine.jp,c.prompt.cn+'\n'+c.bagLine.cn);
-  prompt.parts=[c.prompt.voice,c.bagLine.voice];
+  const prompt=pair(c.prompt.jp,c.prompt.cn);
+  prompt.parts=[c.prompt.voice];
+  if(c.kind!=='bill'){
+   prompt.jp+='\n'+c.bagLine.jp;prompt.cn+='\n'+c.bagLine.cn;
+   prompt.parts.push(c.bagLine.voice);
+  }
   ask(prompt,c.replies,c.right,beginScan);
  }
  function settle(){
   const failed=guestErrors.length>0;
   const served=index;
+  const recordsState=testStory||storyState;
+  const previousBest=recordsState.bestTurnover??0;
+  const newRecord=turnover>previousBest;
+  const best=newRecord?turnover:previousBest;
+  if(newRecord){
+   recordsState.bestTurnover=best;
+   persistStory();
+  }
+  const yen=amount=>{
+   const value=amount.toLocaleString('ja-JP');
+   return '<b data-cn="'+value+' 日圓">'+value+'円</b>';
+  };
   stage('over',failed?clock%60:0);message(null);language(false);
   clearInterval(heatingTimer);activeMove?.();home();pad([]);Voices.stop();
   get('#paperKey .stub')?.remove();
   overlay.classList.add('nightResult');
   overlay.classList.toggle('failed',failed);
   overlay.hidden=false;
-  overlay.innerHTML=`<h2 class="verdict">${failed?'生存失敗':'生存'}</h2><div class="paper">
-   <p>ミスなく接客できた人数<b>${served}／${guests.length}人</b></p>
-   <p>ミスの件数<b>${guestErrors.length}件</b></p>
-   <p>生き延びた時刻<b>${format(clock)}</b></p>
-   ${failed?'':'<button id="nextNight">次の夜へ</button>'}
-   <button id="againNight">今夜をやり直す</button>
-   ${failed?'<button id="history" aria-expanded="false" aria-controls="records">ミスの詳細</button><div id="records" hidden></div>':''}</div>`;
+  overlay.lang='ja';
+  overlay.innerHTML=`<h2 class="verdict" data-cn="${failed?'生存失敗':'成功存活'}">${failed?'生存失敗':'生存'}</h2><div class="paper">
+   <p><span data-cn="無失誤接待人數">ミスなく接客できた人数</span><b>${served}／${guests.length}人</b></p>
+   <p><span data-cn="錯誤件數">ミスの件数</span><b>${guestErrors.length}件</b></p>
+   <p><span data-cn="存活到">生き延びた時刻</span><b>${format(clock)}</b></p>
+   <p><span data-cn="本班營業額">今回の売上</span>${yen(turnover)}</p>
+   <p><span data-cn="最高營業額">最高売上</span>${yen(best)}</p>
+   <p><span data-cn="營業額紀錄">売上記録</span><b data-cn="${newRecord?'刷新紀錄！':'未刷新紀錄'}">${newRecord?'新記録！':'更新なし'}</b></p>
+   ${failed?'':'<button id="nextNight" data-cn="前往下一夜">次の夜へ</button>'}
+   <button id="againNight" data-cn="重玩今晚">今夜をやり直す</button>
+   ${failed?'<button id="history" data-cn="錯誤明細" aria-expanded="false" aria-controls="records">ミスの詳細</button><div id="records" hidden></div>':''}</div>`;
+  overlay.append(eye);
   if(failed){
    const records=get('#records');
    for(const error of guestErrors){
     const details=document.createElement('details'),title=document.createElement('summary'),info=document.createElement('article');
-    title.textContent=error.time+'　'+error.type;
-    info.textContent='問題　'+error.question+'\nあなたの回答　'+error.selected+'\n正解　'+error.correct;
+    setText(title,error.time+'　'+error.type.jp,error.time+'　'+error.type.cn);
+    setText(info,
+     '問題　'+error.question.jp+'\nあなたの回答　'+error.selected.jp+'\n正解　'+error.correct.jp,
+     '題目　'+error.question.cn+'\n你的回答　'+error.selected.cn+'\n正解　'+error.correct.cn);
     details.append(title,info);records.append(details);
    }
    get('#history').onclick=e=>{
@@ -865,6 +900,7 @@ function startNight(){
  async function begin(){
   if(phase==='preparing')return;
   phase='preparing';
+  if(eye.parentElement===overlay)gameHeader.append(eye);
   setTurnover(0);
   overlay.classList.remove('nightResult','failed');
   Voices.stop();

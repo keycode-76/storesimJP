@@ -32,9 +32,14 @@
 .writerCard .scriptLine textarea{flex:1;min-width:0}
 .writerCard .scriptLine button{font-size:13px;white-space:nowrap}
 .dailyLineChoices{width:100%;margin-bottom:5px;font:inherit}
+.dailyRequirement{display:flex;align-items:center;gap:5px;margin-top:7px}
+.dailyRequirement input{margin:0}
 .dailyProducts{margin:6px 0 10px}
 .dailyProducts>button{margin-left:6px;padding:3px 8px}
 .dailyProductRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto auto;gap:5px;margin-top:5px}
+.dailyProductRow.withHeat{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto auto auto}
+.dailyHeat{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.dailyHeat input{margin:0}
 .dailyProductRow select{min-width:0;font:inherit}
 .writerCard textarea{box-sizing:border-box;width:100%;min-width:0;resize:vertical;padding:6px;border:1px solid #8887;border-radius:5px;font:inherit}
 .storyCardHeader{display:flex;align-items:center;gap:4px;padding:4px}
@@ -45,7 +50,8 @@
 #studioTabs{flex-wrap:wrap}
 #studioTabs button{white-space:nowrap;padding:9px 6px;font-size:14px}
 #storyPanel .branchRow{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:7px 0}
-#storyPanel .storyToolbar{display:flex;gap:6px;flex-wrap:wrap}
+#storyPanel .storyToolbar,#dailyPanel .dailyToolbar{display:flex;gap:6px;flex-wrap:wrap}
+#dailyPanel .dailyToolbar button:disabled{opacity:.5;cursor:default}
 #storyPanel .answerOptions{margin:7px 0}
 #storyPanel .answerOptions label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px;font-size:13px;white-space:nowrap}
 #storyPanel .storyProduct select:nth-child(2){flex:1}

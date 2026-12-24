@@ -301,9 +301,10 @@ function renderWriters(){
  const people=CharacterLibrary.read(),person=people.find(p=>p.id===editing);
  const daily=el('dailyPanel'),host=el('storyPanel');
  stopCheckingStoryAudio?.();stopCheckingStoryAudio=null;
+ daily.firstElementChild?.stopCheckingAudio?.();
  daily.replaceChildren();host.replaceChildren();
  if(!person)return;
- daily.append(ScriptEditor.panel(person,updateSave));
+ daily.append(ScriptEditor.panel(person,updateSave,daily));
  function node(parent,tag,text){
   const n=document.createElement(tag);if(text!=null)n.textContent=text;parent.append(n);return n;
  }
@@ -427,6 +428,8 @@ function renderWriters(){
   }
  }
  function removeScene(scene){
+  const title=scene.title.trim();
+  if(!confirm(title?'確定要刪除「'+title+'」嗎？':'確定要刪除這段劇情嗎？'))return;
   scenes.splice(scenes.indexOf(scene),1);
   opened.delete(scene.id);
   for(const other of scenes)for(const answer of other.answers)if(answer.next===scene.id)answer.next='';

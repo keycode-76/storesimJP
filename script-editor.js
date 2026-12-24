@@ -70,15 +70,57 @@ window.ScriptEditor=(()=>{
    }
   });
  }
- function panel(p,onChange){
+ function panel(p,onChange,host){
   const section=document.createElement('div');
   section.className='scriptList';
   const status=document.createElement('div');
   status.className='writerError';status.setAttribute('role','status');
-  const saved=(p.scripts||[]).map(Scripts.normalizeCigarette),list=drafts.get(p.id)||structuredClone(saved);
+  const saved=(p.scripts||[]).map(Scripts.normalizeOrder),list=drafts.get(p.id)||structuredClone(saved);
   const opened=expanded.get(p.id)||new Set();
   expanded.set(p.id,opened);
   let adding=false;
+  let audioCheck,checkVersion=0,missingAudio=[],generating=false;
+  const generate=button('生成全部配音',generateAudio);
+  generate.disabled=true;
+  function checkAudio(){
+   clearTimeout(audioCheck);
+   const version=++checkVersion;
+   missingAudio=[];generate.disabled=true;
+   if(host.hidden||generating||jobs.has(p.id)||VoiceEditor.busy(p.id))return;
+   audioCheck=setTimeout(async()=>{
+    try{
+     const voice={...VoiceEditor.forGuest(p.id,p.voice),owner:'guest:'+p.id};
+     const texts=list.flatMap(script=>script.lines?.slice(0,3).map(line=>line?.text?.trim())||[]);
+     const lines=[...new Set(texts.filter(Boolean))].map(text=>({...voice,text}));
+     const available=await Promise.all(lines.map(line=>Voices.available(line)));
+     if(version!==checkVersion)return;
+     missingAudio=lines.filter((_,i)=>!available[i]);
+     generate.disabled=!missingAudio.length;
+    }catch(e){if(version===checkVersion)status.textContent=e.message}
+   },250);
+  }
+  async function generateAudio(){
+   if(!missingAudio.length||generating||jobs.has(p.id)||VoiceEditor.busy(p.id))return;
+   const lines=missingAudio;
+   generating=true;generate.disabled=true;generate.setAttribute('aria-busy','true');
+   try{
+    await withVoiceJob(p.id,()=>Voices.prepare(lines,(done,total)=>{
+     status.textContent='正在生成日常對話配音 '+done+'／'+total;
+    }));
+    status.textContent='日常對話配音已生成。';
+   }catch(e){status.textContent=e.message}
+   finally{
+    generating=false;generate.removeAttribute('aria-busy');
+    if(section.isConnected)checkAudio();
+   }
+  }
+  const visibility=new MutationObserver(checkAudio);
+  visibility.observe(host,{attributes:true,attributeFilter:['hidden']});
+  addEventListener('voice-job-change',checkAudio);
+  section.stopCheckingAudio=()=>{
+   clearTimeout(audioCheck);checkVersion++;visibility.disconnect();
+   removeEventListener('voice-job-change',checkAudio);
+  };
   let bankPromise;
   function dialogueBank(){
    bankPromise??=fetch('dialogues.json',{cache:'no-store'}).then(response=>{
@@ -91,16 +133,18 @@ window.ScriptEditor=(()=>{
    if(JSON.stringify(list)===JSON.stringify(saved))drafts.delete(p.id);
    else drafts.set(p.id,list);
    onChange();
+   checkAudio();
   }
   function redraw(){dirty();render()}
   const attachSort=sortable(list,redraw);
-  async function add(){
+  async function add(kind){
    if(adding||list.length>=limit)return;
    adding=true;render();status.textContent='';
    try{
     const bank=await dialogueBank();
     if(!section.isConnected)return;
-    const script=Scripts.random(list.at(-1));
+    const script=Scripts.random(list.at(-1),kind);
+    Scripts.reuseRequirements(script,list);
     Scripts.fill(script,{...p,voice:VoiceEditor.forGuest(p.id,p.voice)},bank);
     list.push(script);opened.add(script.id);dirty();
    }catch(e){status.textContent=e.message}
@@ -110,22 +154,25 @@ window.ScriptEditor=(()=>{
    const container=document.createElement('div'),heading=document.createElement('strong'),items=document.createElement('div');
    container.className='dailyProducts';heading.textContent='正確商品';
    const groups=Scripts.orderProductGroups;
-   const counts=new Map();
-   for(const name of [...(script.order||[]).map(item=>item.name),script.wanted]){
-    if(Scripts.orderProducts.has(name))counts.set(name,(counts.get(name)||0)+1);
+   const counts=new Map(),heated=new Set(Scripts.orderHeatItems(script));
+   for(const item of [...(script.order||[]),{name:script.wanted}]){
+    const {name}=item;
+    if(!Scripts.orderProducts.has(name))continue;
+    const heat=heated.has(item),key=JSON.stringify([name,heat]);
+    const entry=counts.get(key)||{name,heat,quantity:0};
+    entry.quantity++;counts.set(key,entry);
    }
-   const selection=[...counts].map(([name,quantity])=>({name,quantity}));
+   const selection=[...counts.values()];
    const addProduct=button('＋',()=>{
     selection.push({name:'',quantity:1});drawItems();
     items.lastElementChild.firstElementChild.focus();
    },'新增正確商品');
    container.append(heading,addProduct,items);body.append(container);
-   field.readOnly=!!script.customOrder;
    function update(){
     const products=selection.filter(item=>item.name);
     if(!products.length)return;
     Scripts.setOrder(script,products);
-    field.value=script.lines[0].text;field.readOnly=true;listen.disabled=false;
+    field.value=script.lines[0].text;listen.disabled=jobs.has(p.id)||!field.value.trim();
     dirty();
    }
    function select(label,values,value){
@@ -143,6 +190,10 @@ window.ScriptEditor=(()=>{
      const group=[...groups].find(([,products])=>products.some(([name])=>name===entry.name))?.[0]||entry.group||'';
      const category=select('分類',[...groups.keys()].map(name=>[name,name]),group);
      const product=select('品名',[],''),qty=document.createElement('select');
+     const heatLabel=document.createElement('label');heatLabel.className='dailyHeat';
+     const heat=document.createElement('input');heat.type='checkbox';heat.checked=!!entry.heat;
+     heatLabel.append(heat,'加熱');
+     heat.onchange=()=>{entry.heat=heat.checked;update()};
      qty.setAttribute('aria-label','數量');
      for(let count=1;count<=Math.max(9,entry.quantity);count++)qty.add(new Option(count,count));
      qty.value=entry.quantity;
@@ -151,31 +202,38 @@ window.ScriptEditor=(()=>{
       product.value=keep?entry.name:'';
       product.disabled=!category.value;
       qty.disabled=!product.value;
+      const showHeat=Scripts.heatableProducts.has(product.value);
+      heatLabel.hidden=!showHeat;row.classList.toggle('withHeat',showHeat);
      }
      populate(true);
      category.onchange=()=>{entry.group=category.value;populate(false)};
      product.onchange=()=>{
       if(!product.value)return;
-      entry.name=product.value;update();drawItems();
+      entry.name=product.value;
+      if(!Scripts.heatableProducts.has(entry.name))entry.heat=false;
+      update();drawItems();
      };
      qty.onchange=()=>{entry.quantity=Number(qty.value);if(entry.name)update()};
      const remove=button('×',()=>{
       selection.splice(selection.indexOf(entry),1);if(entry.name)update();drawItems();
      },'移除商品');
      remove.disabled=!!entry.name&&selection.filter(item=>item.name).length===1;
-     row.append(category,product,qty,remove);items.append(row);
+     row.append(category,product,qty,heatLabel,remove);items.append(row);
     }
    }
    drawItems();
   }
   function render(){
-   const addButton=button('＋ 新增對話',add);
-   addButton.disabled=adding||list.length>=limit;
-   section.replaceChildren(addButton,status);
+   const addButton=button('＋ 新增對話',()=>add());
+   const addBill=button('＋ 繳費對話',()=>add('bill'));
+   addButton.disabled=addBill.disabled=adding||list.length>=limit;
+   const toolbar=document.createElement('div');toolbar.className='dailyToolbar';
+   toolbar.append(addButton,addBill,generate);
+   section.replaceChildren(toolbar,status);
    list.forEach((script,index)=>{
     const card=document.createElement('article');card.className='writerCard';
     const details=document.createElement('details'),summary=document.createElement('summary');
-    summary.textContent='對話 '+(index+1);
+    summary.textContent='對話 '+(index+1)+(script.kind==='bill'?' · 繳費':'');
     details.open=opened.has(script.id);
     details.ontoggle=()=>{
      if(!details.isConnected)return;
@@ -198,13 +256,36 @@ window.ScriptEditor=(()=>{
       finally{listen.disabled=!field.value.trim()}
      },'播放'+label);
      listen.disabled=!field.value.trim();
-     field.oninput=()=>{
-      (script.lines??=[])[i]={text:field.value,player:false};
-      listen.disabled=jobs.has(p.id)||!field.value.trim();dirty();
-     };
      const picker=document.createElement('select');
      picker.className='dailyLineChoices';picker.hidden=true;
      picker.setAttribute('aria-label','選擇'+label+'的同義台詞');
+     const requirement=i>0?document.createElement('input'):null;
+     if(requirement){
+      const setting=document.createElement('label');setting.className='dailyRequirement';
+      requirement.type='checkbox';
+      requirement.checked=i===1?Scripts.bagRequested(script):Scripts.receiptRequested(script);
+      requirement.disabled=i===1&&script.kind==='bill';
+      setting.append(requirement,i===1?'需要購物袋':'需要收據');
+      body.append(setting);
+      requirement.onchange=()=>{
+       field.value=Scripts.requirementLine(i,requirement.checked);
+       updateLine(false);
+      };
+     }
+     function updateLine(manual){
+      if(i===0){
+       if(manual)script.manualOrderLine=true;
+       else delete script.manualOrderLine;
+      }
+      (script.lines??=[])[i]={text:field.value,player:false};
+      if(requirement){
+       Scripts.syncRequirements(script);
+       requirement.checked=i===1?script.bag:script.receipt;
+       picker.hidden=true;
+      }
+      listen.disabled=jobs.has(p.id)||!field.value.trim();dirty();
+     }
+     field.oninput=()=>updateLine(true);
      const reselection=button('↻',async()=>{
       if(!picker.hidden){picker.hidden=true;return}
       reselection.disabled=true;status.textContent='';
@@ -217,7 +298,7 @@ window.ScriptEditor=(()=>{
         if(picker.value==='')return;
         const chosen=choices[Number(picker.value)];
         if(i===0&&script.customOrder)script.orderWording=chosen.wording;
-        field.value=chosen.text;field.oninput();
+        field.value=chosen.text;updateLine(false);
         picker.hidden=true;reselection.focus();
        };
        picker.hidden=false;picker.focus();
@@ -226,7 +307,7 @@ window.ScriptEditor=(()=>{
      },'重新選擇'+label);
      reselection.title='重新選擇'+label;
      row.append(field,reselection,listen);body.append(row,picker);
-     if(i===0)productEditor(body,script,field,listen);
+     if(i===0&&script.kind!=='bill')productEditor(body,script,field,listen);
     }
     details.append(body);
     const handle=button('⠿',null,'排序對話 '+(index+1));handle.className='writerDrag secondary';
@@ -235,7 +316,7 @@ window.ScriptEditor=(()=>{
     card.append(details,handle,remove);attachSort(card,handle,script);section.append(card);
    });
   }
-  render();return section;
+  render();checkAudio();return section;
  }
  function apply(p){
   const draft=drafts.get(p.id);
