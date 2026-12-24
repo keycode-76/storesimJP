@@ -18,6 +18,10 @@ def linked_audio(people):
     for p in people:
         for scene in (p.get('story') or {}).get('scenes',[]):
             if scene.get('jp'):yield 'guest:'+p['id'],scene['jp'].strip()
+            if scene.get('addProduct'):yield 'guest:'+p['id'],'見つかりました。'
+            for answer in scene.get('answers',[]):
+                if answer.get('addProduct'):
+                    yield 'guest:'+p['id'],(answer.get('returnText') or '見つかりました。').strip()
         for script in p.get('scripts',[]):
             for line in script.get('lines',[]):
                 if line and line.get('text'):

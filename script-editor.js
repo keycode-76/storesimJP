@@ -1,163 +1,260 @@
 window.ScriptEditor=(()=>{
- const selected=new Map(),drafts=new Map(),jobs=new Map(),labels=['客人點單','購物袋','收據'];
- function button(title,run){
-  const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=run;return b;
+ const limit=5,labels=['客人點單','購物袋','收據'];
+ const drafts=new Map(),expanded=new Map(),jobs=new Set();
+ function button(label,run,name=label){
+  const node=document.createElement('button');
+  node.type='button';node.textContent=label;node.onclick=run;
+  node.setAttribute('aria-label',name);
+  return node;
  }
- async function update(id,edit){
-  const people=CharacterLibrary.read(),p=people.find(x=>x.id===id);
-  if(!p)throw Error('找不到這位角色。');
-  edit(p,p.scripts??=[]);
-  await CharacterLibrary.save(people);
+ function sortable(items,changed,extraTargets=[]){
+  let dragging=null;
+  const targets=new WeakMap(),handles=new Map();
+  function move(item,to){
+   const from=items.indexOf(item);
+   if(from<0||to<0||to>=items.length||from===to)return;
+   items.splice(from,1);items.splice(to,0,item);changed(item,to);
+  }
+  function dropTarget(node,item){
+   targets.set(node,item);
+   node.ondragover=e=>{
+    if(dragging&&item){e.preventDefault();e.dataTransfer.dropEffect='move'}
+   };
+   node.ondrop=e=>{
+    if(!dragging||!item)return;
+    e.preventDefault();const moving=dragging;dragging=null;
+    move(moving,items.indexOf(item));
+   };
+  }
+  for(const [node,index] of extraTargets)dropTarget(node,items[index]);
+  return (card,handle,item)=>{
+   dropTarget(card,item);handles.set(item,handle);
+   handle.draggable=true;
+   handle.ondragstart=e=>{
+    dragging=item;e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('text/plain',item.id);
+   };
+   handle.ondragend=()=>{dragging=null};
+   handle.onkeydown=e=>{
+    if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
+    e.preventDefault();move(item,items.indexOf(item)+(e.key==='ArrowUp'?-1:1));
+    handles.get(item)?.focus();
+   };
+   handle.onpointerdown=e=>{
+    if(e.pointerType==='touch')handle.setPointerCapture(e.pointerId);
+   };
+   handle.onpointerup=e=>{
+    if(e.pointerType!=='touch'||!handle.hasPointerCapture(e.pointerId))return;
+    const target=document.elementsFromPoint(e.clientX,e.clientY).find(node=>targets.has(node));
+    move(item,items.indexOf(targets.get(target)));
+   };
+  };
  }
- function panel(p,refresh){
-  const section=document.createElement('div');section.className='scriptList';
-  const status=document.createElement('div');status.setAttribute('role','status');
-  const progress=document.createElement('progress');progress.max=100;
-  const setStatus=text=>status.textContent=text;
-  const person=()=>({...p,voice:structuredClone(VoiceEditor.forGuest(p.id,p.voice))});
-  function sync(){
-   const job=jobs.get(p.id);
-   progress.hidden=!job;
-   if(job){progress.value=job.percent;setStatus(job.label)}
-   section.querySelectorAll('button,textarea').forEach(b=>b.disabled=!!job);
+ async function withVoiceJob(id,run){
+  if(jobs.has(id)||VoiceEditor.busy(id))return;
+  jobs.add(id);VoiceEditor.lock();
+  try{
+   await run();
+  }finally{
+   jobs.delete(id);VoiceEditor.lock();
   }
-  function icon(symbol,title,fn){
-   const b=button(symbol,fn);b.title=title;b.setAttribute('aria-label',title);return b;
-  }
-  async function bank(){
-   const r=await fetch('dialogues.json',{cache:'no-store'});
-   if(!r.ok)throw Error('請重新啟動角色管理。');
-   return r.json();
-  }
-  async function random(){
+ }
+ async function play(id,voice,selected,control){
+  await withVoiceJob(id,async()=>{
    try{
-    const script=Scripts.random(p.scripts?.at(-1));
-    Scripts.fill(script,person(),await bank());
-    drafts.set(p.id,{script,old:null});render();
-   }catch(e){setStatus(e.message)}
-  }
-  function edit(script,old){
-   drafts.set(p.id,{script,old});
-   render();
-  }
-  async function shuffleOne(s,old,i){
-   try{
-    const source=await bank();source.excludeText=s.lines[i]?.text;
-    const fresh=Scripts.bind({...s,lines:[]},person(),Voices.player(),source);
-    const copy=structuredClone(s);
-    copy.lines[i]={text:Scripts.audio(fresh)[i].text,player:false};
-    edit(copy,old);
-   }catch(e){setStatus(e.message)}
-  }
-  async function generate(script,old,silent=false){
-   if(jobs.has(p.id)||VoiceEditor.busy(p.id)){setStatus('這位客人正在準備配音。');return}
-   if(script.lines.slice(0,3).some(x=>!x?.text.trim())){setStatus('請填寫三句客人台詞。');return}
-   const owner=person(),next=structuredClone(script),lines=Scripts.fill(next,owner);
-   const job={percent:0,label:'準備中',sync,done:setStatus};jobs.set(p.id,job);sync();VoiceEditor.lock();
-   try{
-    if(!silent)await Voices.prepare(lines,(done,total)=>{
-     job.percent=Math.floor(done*100/total);job.label='客人配音 '+done+' / '+total+'　'+job.percent+'%';job.sync();
+    await Voices.playOrPrepare(voice,selected,value=>{
+     control.textContent=value+'%';control.setAttribute('aria-busy','true');
     });
-    next.ready=!silent;
-    await update(p.id,(saved,list)=>{
-     saved.voice=owner.voice;
-     if(old&&!list.some(x=>x.id===old.id))throw Error('原劇本已刪除。');
-     if(old)list[list.findIndex(x=>x.id===old.id)]=next;
-     else if(list.length<2)list.push(next);
-     else throw Error('每位客人最多兩組對話。');
-     selected.set(p.id,next.id);
-    });
-    drafts.delete(p.id);jobs.delete(p.id);refresh();
-    document.getElementById('notice').textContent=p.name+(silent?' 的台詞已儲存，可以開始遊戲。':' 的配音已儲存。');
-   }catch(e){jobs.delete(p.id);job.sync();job.done(e.message)}
-   finally{VoiceEditor.lock()}
-  }
-  async function remake(s,i){
-   if(jobs.has(p.id)||VoiceEditor.busy(p.id)){setStatus('這位客人正在準備配音。');return}
-   const owner=person(),v=Scripts.audio(Scripts.bind(s,owner))[i];
-   const job={percent:0,label:'準備中',sync,done:setStatus};
-   jobs.set(p.id,job);sync();VoiceEditor.lock();
-   try{
-    await Voices.preview(v,(percent,label)=>{
-     job.percent=percent;job.label=labels[i]+' · '+label+' '+percent+'%';job.sync();
-    },()=>section.isConnected,true);
-    await update(p.id,saved=>{saved.voice=owner.voice});
-    jobs.delete(p.id);refresh();
-    document.getElementById('notice').textContent=p.name+' · '+labels[i]+' 配音已更新。';
-   }catch(e){jobs.delete(p.id);job.sync();job.done(e.message)}
-   finally{VoiceEditor.lock()}
-  }
-  async function remove(s,index){
-   if(!confirm(index==null?'只刪除目前這組對話與未共用的音檔？':'刪除這句台詞與不共用的音檔？補齊前這份劇本不會出場。'))return;
-   Voices.stop();
-   try{
-    await update(p.id,(_,list)=>{
-     const i=list.findIndex(x=>x.id===s.id);
-     if(i<0)return;
-     if(index==null)list.splice(i,1);
-     else{list[i].lines[index]=null;list[i].ready=false}
-    });
-    refresh();
-   }catch(e){setStatus(e.message)}
-  }
-  function show(s,old,editing){
-   const owner=person();
-   const lines=Scripts.audio(Scripts.bind(s,owner));
-   for(const [i,name] of labels.entries()){
-    const row=document.createElement('div');row.className='scriptLine';
-    const field=document.createElement('textarea');field.lang='ja';field.rows=2;field.maxLength=180;
-    field.value=s.lines[i]?.text||'';field.placeholder='輸入台詞';field.setAttribute('aria-label',name);
-    const play=icon('▶','試聽',()=>Voices.replay(lines[i]).catch(e=>setStatus(e.message)));
-    play.disabled=true;
-    if(field.value)Voices.available(lines[i]).then(ok=>{
-     if(ok&&!jobs.has(p.id)&&field.value===lines[i].text)play.disabled=false;
-    }).catch(()=>{});
-    field.oninput=()=>{
-     const copy=editing?s:structuredClone(s);
-     copy.lines[i]={text:field.value.trim(),player:false};
-     if(!editing){
-      const caret=field.selectionStart;edit(copy,old);
-      const next=section.querySelectorAll('textarea')[i];next.focus();next.setSelectionRange(caret,caret);
-     }else play.disabled=true;
-    };
-    row.append(field,play,icon('⟳','隨機更換同類台詞',()=>shuffleOne(s,old,i)));
-    if(!editing&&field.value)row.append(icon('↻','重新生成本句配音',()=>remake(s,i)));
-    row.append(icon('×','刪除此句',()=>{
-     if(!editing)return remove(s,i);
-     field.value='';field.oninput();
-    }));
-    section.append(row);
+   }finally{
+    control.textContent='▶';control.removeAttribute('aria-busy');
    }
-   const actions=document.createElement('div');actions.className='lineActions';
-   if(editing)actions.append(button('只存台詞',()=>generate(s,old,true)));
-   actions.append(button('生成配音',()=>generate(s,old)));
-   if(editing)actions.append(button('取消',()=>{drafts.delete(p.id);render()}));
-   section.append(actions);
+  });
+ }
+ function panel(p,onChange){
+  const section=document.createElement('div');
+  section.className='scriptList';
+  const status=document.createElement('div');
+  status.className='writerError';status.setAttribute('role','status');
+  const saved=(p.scripts||[]).map(Scripts.normalizeCigarette),list=drafts.get(p.id)||structuredClone(saved);
+  const opened=expanded.get(p.id)||new Set();
+  expanded.set(p.id,opened);
+  let adding=false;
+  let bankPromise;
+  function dialogueBank(){
+   bankPromise??=fetch('dialogues.json',{cache:'no-store'}).then(response=>{
+    if(!response.ok)throw Error('無法載入日常對話。');
+    return response.json();
+   }).catch(error=>{bankPromise=null;throw error});
+   return bankPromise;
+  }
+  function dirty(){
+   if(JSON.stringify(list)===JSON.stringify(saved))drafts.delete(p.id);
+   else drafts.set(p.id,list);
+   onChange();
+  }
+  function redraw(){dirty();render()}
+  const attachSort=sortable(list,redraw);
+  async function add(){
+   if(adding||list.length>=limit)return;
+   adding=true;render();status.textContent='';
+   try{
+    const bank=await dialogueBank();
+    if(!section.isConnected)return;
+    const script=Scripts.random(list.at(-1));
+    Scripts.fill(script,{...p,voice:VoiceEditor.forGuest(p.id,p.voice)},bank);
+    list.push(script);opened.add(script.id);dirty();
+   }catch(e){status.textContent=e.message}
+   finally{adding=false;render()}
+  }
+  function productEditor(body,script,field,listen){
+   const container=document.createElement('div'),heading=document.createElement('strong'),items=document.createElement('div');
+   container.className='dailyProducts';heading.textContent='正確商品';
+   const groups=Scripts.orderProductGroups;
+   const counts=new Map();
+   for(const name of [...(script.order||[]).map(item=>item.name),script.wanted]){
+    if(Scripts.orderProducts.has(name))counts.set(name,(counts.get(name)||0)+1);
+   }
+   const selection=[...counts].map(([name,quantity])=>({name,quantity}));
+   const addProduct=button('＋',()=>{
+    selection.push({name:'',quantity:1});drawItems();
+    items.lastElementChild.firstElementChild.focus();
+   },'新增正確商品');
+   container.append(heading,addProduct,items);body.append(container);
+   field.readOnly=!!script.customOrder;
+   function update(){
+    const products=selection.filter(item=>item.name);
+    if(!products.length)return;
+    Scripts.setOrder(script,products);
+    field.value=script.lines[0].text;field.readOnly=true;listen.disabled=false;
+    dirty();
+   }
+   function select(label,values,value){
+    const field=document.createElement('select');
+    field.setAttribute('aria-label',label);
+    field.add(new Option(label,''));
+    for(const [id,name] of values)field.add(new Option(name,id));
+    field.value=value;
+    return field;
+   }
+   function drawItems(){
+    items.replaceChildren();
+    for(const entry of selection){
+     const row=document.createElement('div');row.className='dailyProductRow';
+     const group=[...groups].find(([,products])=>products.some(([name])=>name===entry.name))?.[0]||entry.group||'';
+     const category=select('分類',[...groups.keys()].map(name=>[name,name]),group);
+     const product=select('品名',[],''),qty=document.createElement('select');
+     qty.setAttribute('aria-label','數量');
+     for(let count=1;count<=Math.max(9,entry.quantity);count++)qty.add(new Option(count,count));
+     qty.value=entry.quantity;
+     function populate(keep){
+      product.replaceChildren(new Option('品名',''),...(groups.get(category.value)||[]).map(([name])=>new Option(chinese(name),name)));
+      product.value=keep?entry.name:'';
+      product.disabled=!category.value;
+      qty.disabled=!product.value;
+     }
+     populate(true);
+     category.onchange=()=>{entry.group=category.value;populate(false)};
+     product.onchange=()=>{
+      if(!product.value)return;
+      entry.name=product.value;update();drawItems();
+     };
+     qty.onchange=()=>{entry.quantity=Number(qty.value);if(entry.name)update()};
+     const remove=button('×',()=>{
+      selection.splice(selection.indexOf(entry),1);if(entry.name)update();drawItems();
+     },'移除商品');
+     remove.disabled=!!entry.name&&selection.filter(item=>item.name).length===1;
+     row.append(category,product,qty,remove);items.append(row);
+    }
+   }
+   drawItems();
   }
   function render(){
-   section.replaceChildren();setStatus('');
-   const draft=drafts.get(p.id),list=p.scripts||[];
-   const current=list.find(s=>s.id===selected.get(p.id))||list.at(-1);
-   const bar=document.createElement('div');bar.className='dialogueTabs';
-   if(!draft){
-    list.forEach((s,i)=>{
-     const b=button('對話 '+(i+1),()=>{selected.set(p.id,s.id);render()});
-     b.setAttribute('aria-pressed',String(s===current));bar.append(b);
-    });
-    if(!list.length)bar.append(button('隨機生成',random));
-    else{
-     if(list.length<2)bar.append(button('＋ 對話 2',random));
-     bar.append(icon('×','刪除目前對話',()=>remove(current)));
+   const addButton=button('＋ 新增對話',add);
+   addButton.disabled=adding||list.length>=limit;
+   section.replaceChildren(addButton,status);
+   list.forEach((script,index)=>{
+    const card=document.createElement('article');card.className='writerCard';
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='對話 '+(index+1);
+    details.open=opened.has(script.id);
+    details.ontoggle=()=>{
+     if(!details.isConnected)return;
+     if(details.open)opened.add(script.id);
+     else opened.delete(script.id);
+    };
+    details.append(summary);
+    const body=document.createElement('div');body.className='writerBody';
+    for(const [i,label] of labels.entries()){
+     const row=document.createElement('div');row.className='scriptLine';
+     const field=document.createElement('textarea');field.lang='ja';field.rows=2;field.maxLength=180;
+     field.value=script.lines?.[i]?.text||'';field.placeholder=label;field.setAttribute('aria-label',label);
+     const listen=button('▶',async()=>{
+      const text=field.value.trim();
+      if(!text)return;
+      status.textContent='';listen.disabled=true;
+      const voice={...VoiceEditor.forGuest(p.id,p.voice),owner:'guest:'+p.id,text};
+      try{await play(p.id,voice,()=>details.isConnected&&details.open&&!section.parentElement.hidden,listen)}
+      catch(e){status.textContent=e.message}
+      finally{listen.disabled=!field.value.trim()}
+     },'播放'+label);
+     listen.disabled=!field.value.trim();
+     field.oninput=()=>{
+      (script.lines??=[])[i]={text:field.value,player:false};
+      listen.disabled=jobs.has(p.id)||!field.value.trim();dirty();
+     };
+     const picker=document.createElement('select');
+     picker.className='dailyLineChoices';picker.hidden=true;
+     picker.setAttribute('aria-label','選擇'+label+'的同義台詞');
+     const reselection=button('↻',async()=>{
+      if(!picker.hidden){picker.hidden=true;return}
+      reselection.disabled=true;status.textContent='';
+      try{
+       const bank=await dialogueBank();
+       if(!row.isConnected)return;
+       const choices=Scripts.lineChoices(script,i,p,bank).filter(choice=>choice.text!==field.value.trim());
+       picker.replaceChildren(new Option('選擇同義台詞',''),...choices.map(({text},i)=>new Option(text,i)));
+       picker.onchange=()=>{
+        if(picker.value==='')return;
+        const chosen=choices[Number(picker.value)];
+        if(i===0&&script.customOrder)script.orderWording=chosen.wording;
+        field.value=chosen.text;field.oninput();
+        picker.hidden=true;reselection.focus();
+       };
+       picker.hidden=false;picker.focus();
+      }catch(e){status.textContent=e.message}
+      finally{reselection.disabled=false}
+     },'重新選擇'+label);
+     reselection.title='重新選擇'+label;
+     row.append(field,reselection,listen);body.append(row,picker);
+     if(i===0)productEditor(body,script,field,listen);
     }
-   }else bar.textContent='對話 '+(draft.old?list.findIndex(x=>x.id===draft.old.id)+1:list.length+1)+' · 未儲存';
-   section.append(bar,progress,status);
-   if(draft)show(draft.script,draft.old,true);
-   else if(current)show(current,current,false);
-   const job=jobs.get(p.id);
-   if(job){job.sync=sync;job.done=setStatus;sync()}
-   else progress.hidden=true;
+    details.append(body);
+    const handle=button('⠿',null,'排序對話 '+(index+1));handle.className='writerDrag secondary';
+    const remove=button('×',()=>{list.splice(index,1);opened.delete(script.id);redraw()},'移除對話 '+(index+1));
+    remove.className='writerRemove secondary';
+    card.append(details,handle,remove);attachSort(card,handle,script);section.append(card);
+   });
   }
   render();return section;
  }
- return {panel,busy:id=>jobs.has(id)};
+ function apply(p){
+  const draft=drafts.get(p.id);
+  if(!draft)return null;
+  const snapshot=JSON.stringify(draft);
+  const saved=p.scripts||[];
+  p.scripts=structuredClone(draft);
+  for(const script of p.scripts){
+   const original=saved.find(s=>s.id===script.id);
+   if(original&&JSON.stringify(script.lines)===JSON.stringify(original.lines))continue;
+   const lines=labels.map((_,i)=>script.lines?.[i]?.text?.trim());
+   if(lines.some(text=>!text))throw Error('請填寫每組對話的三句客人台詞。');
+   script.lines=lines.map(text=>({text,player:false}));
+   Scripts.fill(script,p);
+  }
+  return snapshot;
+ }
+ function saved(id,snapshot){
+  if(snapshot===JSON.stringify(drafts.get(id)))drafts.delete(id);
+ }
+ return {panel,sortable,play,withVoiceJob,apply,saved,changed:id=>drafts.has(id),busy:id=>jobs.has(id)};
 })();

@@ -7,9 +7,9 @@ window.Voices=(()=>{
  ['total','結帳','合計は{合計}円です。{付款}円お預かりします。お釣りは？'],['amount','找零金額','{找零}']],
  guest:[
  ['simple','一般結帳','これで全部です。お会計をお願いします。'],['bagYes','要袋子','袋も一枚お願いします。'],['bagNo','不用袋子','袋は結構です。'],['receiptYes','要收據','レシートもお願いします。'],['receiptNo','不用收據','レシートは不要です。'],
- ['hot','熱食','{商品}を一つお願いします。'],['cig','香菸','{番號}ばんのたばこを一つお願いします。'],['ticket','票券','この申込用紙で{票種}のチケットをお願いします。'],['heat','要加熱','{商品}だけ温めてください。'],['cold','不用加熱','{商品}は温めなくて大丈夫です。']]
+ ['hot','熱食','{商品}を一つお願いします。'],['cig','香菸','たばこを一つください。'],['ticket','票券','この申込用紙で{票種}のチケットをお願いします。'],['heat','要加熱','{商品}だけ温めてください。'],['cold','不用加熱','{商品}は温めなくて大丈夫です。']]
  };
- const demo={合計:'570',付款:'1000',找零:'よんひゃくさんじゅうえん',商品:'弁当',番號:'じゅうに',票種:'映画'};
+ const demo={合計:'570',付款:'1000',找零:'よんひゃくさんじゅうえん',商品:'弁当',票種:'映画'};
  const fresh=(gender='female')=>({gender,ref:'',pitch:0,rate:1,lines:{},seed:Math.floor(Math.random()*1000000)});
  function normalize(v,gender='female'){
   return {...fresh(gender),seed:42,...v,lines:{...v?.lines}};
@@ -41,7 +41,25 @@ window.Voices=(()=>{
   const pitch=Number(v.pitch)+(v.ref||v.gender==='male'?0:2);
   return {gender:v.gender,maleVoice:v.maleVoice||"Reed",owner:v.owner,prompt:String(v.prompt||'').trim(),text:v.text,seed:v.seed,ref:v.ref,pitch,rate:Number(v.rate)};
  }
+ const clipFolders=new Map();
+ async function clipKey(value){
+  // Match the filename keys in voice_server.py for strings.
+  const bytes=new TextEncoder().encode(JSON.stringify(value));
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+ }
+ async function publishedClip(v){
+  const text=v.text?.trim();
+  if(!v.owner||!text)return null;
+  if(!clipFolders.has(v.owner))clipFolders.set(v.owner,v.owner==='player'?'player':clipKey(v.owner));
+  const [folder,name]=await Promise.all([clipFolders.get(v.owner),clipKey(text)]);
+  const r=await fetch(`characters/audio/${folder}/${name}.wav`);
+  if(!r.ok)return null;
+  const blob=await r.blob();
+  return blob.size>44&&await blob.slice(0,4).text()==='RIFF'?blob:null;
+ }
  async function clip(v,cached=false,job,force=false){
+  if(!local&&cached)return publishedClip(v);
   const req={...parameters(v),cached,job,force};
   const tag=JSON.stringify(req);
   if(!pending.has(tag))pending.set(tag,post('speak',req).then(r=>r.status===204?null:r.blob()).finally(()=>pending.delete(tag)));
@@ -65,6 +83,11 @@ window.Voices=(()=>{
   const blob=await clip(v,true);
   if(!blob)throw Error('缺少配音，請先生成配音。');
   await play(blob,v);
+ }
+ async function playOrPrepare(v,selected,report=()=>{}){
+  stop();
+  const blob=await clip(v,true)||await preview(v,report,()=>false);
+  if(selected())await play(blob,v);
  }
  let active,token=0,mouthTimer;
  function mouth(owner,open){
@@ -117,6 +140,7 @@ window.Voices=(()=>{
  }
  async function preview(v,report,selected,force=false){
   const job=crypto.randomUUID();
+  report(0);
   let timer,finished=false;
   async function poll(){
    try{
@@ -136,5 +160,5 @@ window.Voices=(()=>{
   }
   return blob;
  }
- return {available:async v=>!!(await clip(v,true)),calls:sets.player.slice(0,2),prepare,replay,clear:()=>prepared.clear(),sets,fresh,normalize,player,line,exact,local,stop,say,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
+ return {available:async v=>!!(await clip(v,true)),calls:sets.player.slice(0,2),prepare,replay,playOrPrepare,clear:()=>prepared.clear(),sets,fresh,normalize,player,line,exact,local,stop,say,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
 })();

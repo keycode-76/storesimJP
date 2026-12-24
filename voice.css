@@ -1,84 +1,61 @@
-#voicePanel{width:min(360px,90vw);padding:16px;border-radius:12px;background:var(--card);box-sizing:border-box}
-#voicePanel .switches,#voicePanel .voiceRow,#voicePanel label{display:flex;align-items:center;gap:8px;margin:9px 0}
-#voicePanel .switches button,#voicePanel input{flex:1;min-width:0}
+#voicePanel .voiceGender{display:flex;gap:4px}
+#voicePanel .voiceGender button[aria-pressed=false]{background:var(--bg);color:var(--fg)}
+.voiceChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.voiceChoices label{display:grid;gap:4px}
+#voicePanel #customTone{grid-column:1/-1}
+#voiceBase label{display:flex;align-items:center;gap:8px;margin:9px 0}
+#voiceBase input{flex:1;min-width:0}
 #voicePanel output{font-variant-numeric:tabular-nums;width:5em;text-align:right}
-#voicePanel .note,#voiceStatus{font-size:13px;opacity:.8}
-#voicePanel select,#voiceText{padding:6px;border:1px solid #8887;border-radius:6px;font:inherit}
-#voiceLine,#voiceText,#saveVoice{width:100%;box-sizing:border-box}
-#voiceText{resize:vertical;margin-top:8px}
-#voicePanel h3{border-top:1px solid #8885;padding-top:12px;margin-bottom:9px}
+#voiceStatus{font-size:13px}
+#voicePanel select,#customTone,#voiceText{box-sizing:border-box;width:100%;min-width:0;padding:6px;border:1px solid #8887;border-radius:6px;font:inherit}
+#voiceText{resize:vertical}
+.voiceAudition{border-top:1px solid #8885;padding-top:12px;margin-top:12px}
 #voicePanel button{font-size:14px;padding:8px}
-#voicePanel button:disabled{opacity:.5}
 #studio [hidden]{display:none!important}
 #studioTabs{display:flex;gap:5px;background:var(--card);padding:5px;border-radius:10px;margin-bottom:10px}
 #studioTabs button{flex:1;padding:10px;font-weight:650}
 #studioTabs [aria-pressed=false]{background:none;color:var(--fg)}
 #studio #voicePanel{width:100%}
-#voiceJobs article{background:var(--card);border-radius:9px;padding:10px 12px;margin-bottom:8px;font-size:13px}
-#voiceJobs header{display:flex;align-items:center;gap:8px}
-#voiceJobs strong{flex:1;word-break:break-word}
-#voiceJobs progress{display:block;width:100%;height:10px;accent-color:var(--a);margin:5px 0}
-#voiceJobs button{font-size:13px;padding:4px 9px;margin-left:6px}
-#voiceJobs .controls{display:flex;align-items:center}
-#voiceJobs .controls span{flex:1}
 #voicePanel :disabled{opacity:.55;cursor:not-allowed}
-#voicePanel h2{display:none}
-#voicePanel .promptBox{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 12px;margin:12px 0}
-#voicePanel .promptBox label{font-weight:600;margin:0}
-#voicePanel .promptBox input{grid-column:1/-1;width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:1px solid #8887;font-size:14px}
-#voicePanel .promptBox input:read-only{opacity:.65}
-#roster{max-height:68vh}
-#roster .entry{margin:10px 0 0;border-radius:10px 10px 0 0}
-.scriptList{background:var(--card);border-radius:0 0 10px 10px;padding:0 10px 12px;font-size:13px}
-.scriptList details{border-top:1px solid #8885;margin-top:8px;padding-top:8px}
-.scriptList summary{font-weight:bold;cursor:pointer}
-.scriptList button{font-size:13px;padding:5px 8px;margin:2px}
-.scriptList button:disabled{opacity:.45}
-.scriptList progress{width:100%;accent-color:var(--a)}
-.scriptLine{display:flex;align-items:center;border-top:1px solid #8883;padding:6px 0}
-.scriptLine span{flex:1;overflow-wrap:anywhere}
-.scriptLine button:last-child,.scriptList details>button:last-of-type{background:transparent;color:var(--fg);text-decoration:underline}
-.scriptLine textarea{width:100%;font:inherit;resize:vertical;border:1px solid #8887;border-radius:6px;padding:6px;box-sizing:border-box}
-#playerLines{max-height:40vh;overflow:auto;margin-top:12px;font-size:14px}
-#playerBatch button{margin:2px 0}
-#playerLines .scriptLine button{color:var(--card);background:var(--a)}
-.scriptList summary{padding:5px 0}
-.scriptLine{flex-wrap:wrap;gap:3px}
-.scriptLine span{min-width:8em;overflow-wrap:anywhere}
-.scriptLine button{white-space:nowrap}
-#voiceJobs strong{overflow-wrap:anywhere}
-#roster .personCard{margin:0 2px 16px;border:1px solid #80888170;border-radius:12px;background:var(--card);min-width:0}
-#roster .personCard.selected{border-color:var(--a);box-shadow:0 0 0 1px var(--a)}
-#roster .personCard .entry{margin:0;position:sticky;top:0;z-index:1;border-bottom:1px solid #8885}
-.personCard .entry b{min-width:5em}
-.personCard .scriptList{padding-top:10px;overflow-wrap:anywhere}
-.personCard .scriptLine{padding:10px 0;gap:6px}
-.personCard .lineOwner{flex:0 0 100%;color:var(--a);font-size:13px}
-.personCard .scriptLine span{flex-basis:100%;white-space:pre-wrap}
-.personCard textarea{min-height:5em;scroll-margin-top:145px}
-#voiceOwner,#lineOwner{font-weight:700;color:var(--a);overflow-wrap:anywhere}
-.voiceOptions{margin:10px 0}
-.voiceOptions summary{font-weight:600;cursor:pointer;padding:8px 0}
-.dialogueTabs,.lineActions{display:flex;align-items:center;gap:4px;padding:5px 0}
-.dialogueTabs button[aria-pressed=false],.dialogueTabs button:last-child,.lineActions button:last-child:not(:only-child){background:var(--bg);color:var(--fg)}
-.dialogueTabs button:last-child:not(:only-child){margin-left:auto}
-.scriptList .scriptLine{display:flex;flex-wrap:nowrap;gap:3px}
-.scriptList .scriptLine textarea{flex:1;min-width:0;min-height:0;background:transparent;color:inherit;line-height:1.45;resize:vertical;padding:4px;border-color:transparent}
-.scriptList .scriptLine textarea:is(:focus,:hover){border-color:var(--a)}
-.scriptList .scriptLine button{background:var(--bg);color:var(--fg);font-size:16px;min-width:28px;margin:0;padding:5px}
-.scriptList .scriptLine button:disabled{opacity:.3}
-.scriptList .scriptLine button[title="重新生成本句配音"]{color:var(--a);border:1px solid var(--a)}
+.writerCard{position:relative;margin-top:8px;border:1px solid #8886;border-radius:8px;overflow:hidden}
+.writerCard summary{padding:9px 78px 9px 10px;font-weight:650;cursor:pointer}
+.writerCard .writerDrag,.writerCard .writerRemove{position:absolute;top:4px;padding:4px 8px}
+.writerCard .writerDrag{right:38px}
+.writerCard .writerRemove{right:4px}
+.writerDrag,.writerHandle{cursor:grab;touch-action:none}
+.writerBody{padding:0 10px 10px}
+.writerError:not(:empty){margin:6px 0}
+.writerCard h4{margin:10px 0 4px}
+.writerCard .panelHeader h4{margin:0}
+.writerCard .panelHeader{margin:6px 0}
+.writerCard .scriptLine{display:flex;align-items:center;gap:6px;margin:5px 0}
+.writerCard .scriptLine textarea{flex:1;min-width:0}
+.writerCard .scriptLine button{font-size:13px;white-space:nowrap}
+.dailyLineChoices{width:100%;margin-bottom:5px;font:inherit}
+.dailyProducts{margin:6px 0 10px}
+.dailyProducts>button{margin-left:6px;padding:3px 8px}
+.dailyProductRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto auto;gap:5px;margin-top:5px}
+.dailyProductRow select{min-width:0;font:inherit}
+.writerCard textarea{box-sizing:border-box;width:100%;min-width:0;resize:vertical;padding:6px;border:1px solid #8887;border-radius:5px;font:inherit}
+.storyCardHeader{display:flex;align-items:center;gap:4px;padding:4px}
+#storyPanel .storyTitle{flex:1;min-width:0;background:transparent;border:1px solid transparent;font-weight:650}
+#storyPanel .storyTitle:focus{border-color:var(--a)}
+#studio :is(#dailyPanel,#storyPanel) button:disabled{opacity:.5;cursor:default}
 
 #studioTabs{flex-wrap:wrap}
 #studioTabs button{white-space:nowrap;padding:9px 6px;font-size:14px}
-#dailyPanel,#storyPanel{width:min(410px,90vw);max-height:74vh;overflow:auto;background:var(--card);border-radius:12px;padding:12px;box-sizing:border-box}
-#studio :is(#dailyPanel,#storyPanel)[hidden]{display:none}
-#storyPanel details{margin:12px 0;border:1px solid #8885;padding:10px;border-radius:8px}
-#storyPanel summary{cursor:grab;font-weight:bold;padding:4px}
 #storyPanel .branchRow{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:7px 0}
-#storyPanel :is(input,textarea,select),#dailyPanel>select{padding:7px;box-sizing:border-box;max-width:100%;min-width:0;border-radius:5px;border:1px solid #8887;font:inherit}
+#storyPanel .storyToolbar{display:flex;gap:6px;flex-wrap:wrap}
+#storyPanel .answerOptions{margin:7px 0}
+#storyPanel .answerOptions label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+#storyPanel .storyProduct select:nth-child(2){flex:1}
+#storyPanel input[type="checkbox"]{flex:none;width:auto}
+#storyPanel .storyBranches{border-left:1px solid #8886;padding-left:8px}
+#storyPanel .storyPath{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+#storyPanel .storyConditions{display:flex;flex-wrap:wrap;gap:5px 12px;margin:7px 0}
+#storyPanel .storyConditions label{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+#storyPanel .storyConditions input{flex:none;width:58px}
+#storyPanel :is(input,textarea,select){padding:7px;box-sizing:border-box;max-width:100%;min-width:0;border-radius:5px;border:1px solid #8887;font:inherit}
 #storyPanel input{flex:1;width:80px}
-#storyPanel textarea,#storyPanel>select,#dailyPanel>select{width:100%;margin:5px 0}
 #storyPanel button{padding:6px 9px;font-size:14px}
-#storyPanel small{display:block;line-height:1.6}
-#storyPanel [role=status]{position:sticky;bottom:0;background:var(--card);padding:6px}
+#storyPanel .storyRemove{background:transparent;color:var(--fg)}

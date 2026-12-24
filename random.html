@@ -1,44 +1,128 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>隨機人物器</title><meta name="claude:search" content="像素風隨機人物器。用十款頭、髮型、眼睛、嘴巴、含褲子的衣服，再加膚色、髮色、身高隨機組合客人，可鎖定項目、眨眼並複製外觀編號。">
-<style>:root{--bg:#dfe6e2;--fg:#1f2b2a;--card:#fff;--a:#1d6b57;color-scheme:light dark}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#172120;--fg:#e6eeea;--card:#223130;--a:#6fd0b4}}:root[data-theme=dark]{--bg:#172120;--fg:#e6eeea;--card:#223130;--a:#6fd0b4}
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>隨機人物器</title><meta name="claude:search" content="像素風隨機人物器。用頭、髮型、眼睛、嘴巴、衣服、膚色、髮色和身高組合客人，可鎖定外觀項目。">
+<script>
+try{document.documentElement.dataset.theme=localStorage.getItem('parttime.editor.theme')||'light'}catch{}
+</script>
+<style>:root{--bg:#f5f5f5;--fg:#26272b;--card:#fff;--a:#515965;color-scheme:light}
+:root[data-theme=dark]{--bg:#18191c;--fg:#f0f0f2;--card:#25262b;--a:#c0c7d1;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Noto Sans TC",sans-serif}main{display:flex;align-items:flex-start;flex-wrap:wrap;gap:20px;justify-content:center;padding:16px}
-canvas{width:min(384px,92vw);aspect-ratio:128/219;image-rendering:pixelated;background:#788291;border-bottom:14px solid #8a6a4a}#c{background:#788291 url("backgroung.jpeg") center/cover no-repeat}section{width:min(380px,92vw)}
-.r{display:flex;gap:6px;align-items:center;background:var(--card);padding:5px 8px;margin:3px 0}.r b{width:3.6em}select{flex:1;min-width:0}
-#go{width:100%;padding:12px;background:var(--a);color:var(--bg);border:0;font:700 15px inherit;cursor:pointer}code{display:block;background:var(--card);padding:8px;word-break:break-all} 
+canvas{aspect-ratio:128/219;image-rendering:pixelated;background:#788291}#c{display:block;width:100%;background:#788291 url("backgroung.jpeg") center/cover no-repeat}section{width:min(380px,92vw)}
+#rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.lookField{position:relative;display:flex;gap:6px;align-items:center;padding:5px 8px;border:1px solid transparent;background:var(--card)}
+.lookField.locked{border-color:var(--a)}
+.lookField label{flex:none}
+.lookField select{flex:1;min-width:0}
+.lookField .lookLock{position:absolute;inset:0;width:100%;padding:0;background:transparent}
 button,input,select,a{font:inherit}
-button,a.action{cursor:pointer;background:var(--a);color:var(--card);border:0;padding:7px 12px;border-radius:6px;text-decoration:none}
+button,a.action,.rosterTransfer summary{cursor:pointer;background:var(--a);color:var(--card);border:0;padding:7px 12px;border-radius:0;text-decoration:none}
 button.secondary{background:var(--bg);color:var(--fg)}
-form,.entry{display:flex;align-items:center;gap:8px;padding:10px;background:var(--card);border-radius:10px;margin-bottom:8px;flex-wrap:wrap}
-#personName{min-width:90px;flex:1;padding:7px}
-.entry canvas{width:58px;border:0;border-radius:5px}
-.entry b{flex:1;overflow-wrap:anywhere}
-#notice{min-height:1.5em}
-#roster{max-height:480px;overflow:auto}
+.preview{width:min(336px,92vw)}
+#studio{width:min(520px,100%);min-width:0}
+#rosterPanel{width:min(310px,100%)}
+@media(min-width:950px){
+ .preview{width:clamp(230px,24vw,336px)}
+ #studio{width:min(40vw,560px)}
+ #rosterPanel{width:clamp(230px,24vw,310px)}
+}
+#editor{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#personName{flex:1;min-width:0;padding:7px 0;border:0;background:transparent;color:var(--fg)}
+#rollName{white-space:nowrap}
+#save:not(.ready){background:var(--card);color:var(--fg)}
+#save:disabled{opacity:.55;cursor:default}
+#notice:not(:empty){margin-bottom:8px}
+.lookPreviewControls{display:flex;align-items:center;gap:12px;margin:8px 0}
+#lockMode,#go{padding:5px 10px}
+#lockMode[aria-pressed=false]{background:var(--card);color:var(--fg)}
+.panelHeader,.rosterTools,#rosterPages:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.panelHeader{margin-bottom:8px}
+.panelHeader :is(h2,h3){margin:0}
+.studioActions{display:flex;align-items:center;gap:6px}
+#pageTheme{min-width:0;font-size:14px;padding:5px}
+.rosterTools{margin-bottom:8px}
+#count{margin:0}
+.rosterTransfer{position:relative;flex:none}
+.rosterTransfer summary{list-style:none;padding:3px 6px;font-size:12px}
+.rosterTransfer summary::-webkit-details-marker{display:none}
+.rosterTransfer div{position:absolute;z-index:2;top:100%;right:0;display:grid;gap:1px;padding:2px;background:var(--card);white-space:nowrap}
+.rosterTransfer button{padding:4px 8px;font-size:12px}
+#rosterPages{margin-top:8px}
+#rosterPages button:disabled{opacity:.45;cursor:default}
+.entry{display:flex;align-items:center;gap:8px;padding:4px 6px;margin-bottom:6px;border:1px solid transparent;border-radius:8px;background:var(--card);cursor:pointer}
+.entry.selected{border-color:var(--a)}
+.entry .selectPerson{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:0;background:transparent;color:var(--fg);text-align:left;overflow-wrap:anywhere}
+.entry canvas{display:block;flex:none;width:34px;height:34px;border-radius:5px}
+.entry label{white-space:nowrap;cursor:pointer}
+.entry .secondary{padding:4px 9px}
+#rosterPlayer{width:100%;min-height:44px;text-align:left;background:var(--card);color:var(--fg)}
 h2{margin:4px 0 12px}
 input{accent-color:var(--a)}
-</style><link rel="stylesheet" href="voice.css"></head><body><main><canvas id="c" width="128" height="219"></canvas><section id="studio">
-<nav id="studioTabs" aria-label="角色設定"><button aria-controls="lookPanel" aria-pressed="true">外觀</button><button aria-controls="voicePanel" aria-pressed="false">配音</button><button aria-controls="dailyPanel" aria-pressed="false">日常對話</button><button aria-controls="storyPanel" aria-pressed="false">劇情</button></nav>
-<div id="dailyPanel" hidden></div><div id="storyPanel" hidden></div>
-<div id="voiceJobs" aria-live="polite"></div><div id="lookPanel"><button id="go">隨機換一位客人</button><details class="voiceOptions"><summary>外觀設定</summary><div id="rows"></div></details><p><label><input type="checkbox" id="bk" checked> 眨眼</label>　<label><input type="checkbox" id="talkPreview" checked> 動嘴</label></p><p>外觀編號（可貼進角色資料）</p><code id="code"></code>
-</div></section><section><h2>角色管理</h2>
+</style><link rel="stylesheet" href="voice.css"></head><body><main>
+<div class="preview" id="preview">
 <form id="editor">
-<div style="display:flex;width:100%;gap:8px">
-<select id="nameChoices" aria-label="挑選日文姓名"></select>
-<button type="button" id="rollName">隨機取名</button>
-<label style="align-self:center"><input type="checkbox" id="lockName">鎖定姓名</label>
+<input id="personName" aria-label="姓名" required maxlength="24" placeholder="姓名">
+<button type="button" id="rollName">隨機名稱</button>
+</form>
+<canvas id="c" width="128" height="219"></canvas>
 </div>
-<input id="personName" aria-label="角色名稱" required maxlength="24" placeholder="角色名稱"><button id="save" disabled>儲存角色</button><button type="button" class="secondary" id="cancel" hidden>取消編輯</button></form>
+<section id="studio" aria-labelledby="studioTitle">
+<header class="panelHeader"><h2 id="studioTitle">角色設定</h2><div class="studioActions">
+<select id="pageTheme" aria-label="網頁色彩模式"><option value="light">日間</option><option value="dark">夜間</option></select>
+<button type="submit" id="save" form="editor" disabled>新增角色</button>
+</div></header>
+<nav id="studioTabs" aria-label="角色設定"><button aria-controls="lookPanel" aria-pressed="true">外觀</button><button aria-controls="voicePanel" aria-pressed="false">配音</button><button aria-controls="dailyPanel" aria-pressed="false">日常對話</button><button aria-controls="storyPanel" aria-pressed="false">劇情</button></nav>
 <div id="notice" role="status"></div>
-<p id="count"></p><div id="roster"></div>
-<p>勾選「出場」的角色會輪流登場。在「日常對話」設定點單，在「劇情」設定額外對話。</p>
-<a class="action" id="play" href="parttime1.html?portrait">開始 PARTTIME →</a>
-<p id="tip"></p>
-<button id="exportList">匯出名單</button> <button id="importList">匯入名單</button>
+<div id="dailyPanel" hidden></div><div id="storyPanel" hidden></div>
+<div id="lookPanel">
+<div class="lookPreviewControls"><label><input type="checkbox" id="bk" checked> 眨眼</label><label><input type="checkbox" id="talkPreview" checked> 動嘴巴</label><button type="button" id="lockMode" aria-pressed="false">鎖定</button></div>
+<header class="panelHeader"><h3 id="lookSettings" tabindex="-1">外觀設定</h3><button type="button" id="go">隨機</button></header>
+<div id="rows"></div>
+</div>
+</section><section id="rosterPanel" aria-labelledby="rosterTitle">
+<header class="panelHeader"><h2 id="rosterTitle">角色管理</h2><a class="action" id="play" href="parttime1.html?portrait">開始遊戲</a></header>
+<div class="rosterTools">
+<p id="count"></p>
+<details class="rosterTransfer" id="rosterTransfer"><summary>匯入／匯出</summary><div><button type="button" id="importList">匯入名單</button><button type="button" id="exportList">匯出名單</button></div></details>
+</div>
+<button type="button" class="entry" id="rosterPlayer" aria-pressed="false" disabled>玩家</button>
+<div id="roster"></div>
+<nav id="rosterPages" aria-label="角色名單分頁" hidden><button type="button" id="rosterPrev">上一頁</button><span id="rosterPage" aria-live="polite"></span><button type="button" id="rosterNext">下一頁</button></nav>
 <input type="file" hidden id="listFile" accept=".json"></section></main>
 <script src="cast.js"></script><script>
+const pageTheme=document.getElementById('pageTheme');
+pageTheme.value=document.documentElement.dataset.theme==='dark'?'dark':'light';
+pageTheme.onchange=()=>{
+ document.documentElement.dataset.theme=pageTheme.value;
+ try{localStorage.setItem('parttime.editor.theme',pageTheme.value)}catch{}
+};
 const {K,lab,names,render,ready}=Cast;
 const c=document.querySelector('#c'),x=c.getContext('2d');
-const v={ht:1},lock={},E={};K.forEach(k=>{v[k]=v[k]||0});
-K.forEach(k=>{const d=document.createElement('div');d.className='r';d.innerHTML='<b>'+lab[k]+'</b><select>'+(names[k]||[...Array(10)].map((_,i)=>'第 '+(i+1)+' 款')).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select><label><input type="checkbox">鎖</label>';rows.append(d);E[k]=d.querySelector('select');E[k].onchange=()=>{v[k]=+E[k].value;draw()};d.querySelector('[type=checkbox]').onchange=e=>lock[k]=e.target.checked});
+const v={ht:1},lock={},E={};
+const rows=document.getElementById('rows'),lockMode=document.getElementById('lockMode');
+for(const k of K){
+ v[k]??=0;
+ const cell=document.createElement('div'),label=document.createElement('label');
+ const select=document.createElement('select'),button=document.createElement('button');
+ cell.className='lookField';
+ label.textContent=lab[k];label.htmlFor=select.id='look-'+k;
+ select.append(...(names[k]||Array.from({length:10},(_,i)=>'第 '+(i+1)+' 款')).map((name,i)=>new Option(name,i)));
+ select.value=v[k];E[k]=select;
+ select.onchange=()=>{v[k]=Number(select.value);draw()};
+ button.type='button';button.className='lookLock';button.hidden=true;
+ button.setAttribute('aria-label','鎖定'+lab[k]);button.setAttribute('aria-pressed','false');
+ button.onclick=()=>{
+  lock[k]=!lock[k];
+  cell.classList.toggle('locked',lock[k]);
+  button.setAttribute('aria-pressed',String(lock[k]));
+ };
+ cell.append(label,select,button);rows.append(cell);
+}
+lockMode.onclick=()=>{
+ const locking=lockMode.getAttribute('aria-pressed')!=='true';
+ lockMode.setAttribute('aria-pressed',String(locking));
+ for(const cell of rows.children){
+  cell.querySelector('select').disabled=locking;
+  cell.querySelector('.lookLock').hidden=!locking;
+ }
+};
 
 let blink=false,loaded=false,mouthOpen=false;
 const talkPreview=document.getElementById('talkPreview');
@@ -60,7 +144,8 @@ addEventListener('voice-mouth',({detail})=>{
 function draw(){
  if(!loaded)return;
  x.clearRect(0,0,c.width,c.height);x.drawImage(render(v,blink,mouthOpen),0,0);
-K.forEach(k=>E[k].value=v[k]);code.textContent=K.map(k=>lab[k]+' '+(v[k]+1)).join('、')}
+ for(const k of K)E[k].value=v[k];
+}
 function rand(){K.forEach(k=>{if(!lock[k])v[k]=Math.random()*(names[k]?names[k].length:10)|0});draw()}
 
 

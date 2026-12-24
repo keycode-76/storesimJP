@@ -1,10 +1,10 @@
 {
   "people": [
     {
-      "name": "佐々木 直樹",
+      "name": "飯田 吟食",
       "voice": {
         "gender": "male",
-        "ref": "01",
+        "ref": "m01",
         "pitch": -1,
         "rate": 1,
         "lines": {
@@ -18,14 +18,14 @@
         "prompt": "[gentle tone]"
       },
       "look": {
-        "ht": 0,
-        "head": 0,
-        "hair": 6,
-        "eye": 0,
+        "ht": 1,
+        "head": 6,
+        "hair": 4,
+        "eye": 3,
         "mouth": 3,
-        "body": 9,
-        "skin": 1,
-        "hc": 0
+        "body": 7,
+        "skin": 0,
+        "hc": 4
       },
       "id": "45e02d40-a762-4746-982b-afdf20c7962e",
       "active": true,
@@ -66,6 +66,93 @@
             }
           ],
           "ready": true
+        },
+        {
+          "id": "7e17b7fe-6d3d-499b-876f-6244a41c89d6",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "ベーグル",
+              "price": 180
+            },
+            {
+              "name": "プリン",
+              "price": 180
+            },
+            {
+              "name": "緑茶",
+              "price": 150
+            }
+          ],
+          "bag": true,
+          "receipt": true,
+          "wanted": "",
+          "sum": 513,
+          "lines": [
+            {
+              "text": "ベーグルを1つ、プリンを1つ、緑茶を1本お願いします。",
+              "player": false
+            },
+            {
+              "text": "袋もつけてもらえますか？",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true
+        },
+        {
+          "id": "0e525141-00dd-4c67-b790-06a5868ec944",
+          "kind": "cold",
+          "order": [
+            {
+              "name": "弁当",
+              "price": 498
+            },
+            {
+              "name": "カイロ",
+              "price": 100
+            }
+          ],
+          "bag": true,
+          "receipt": false,
+          "wanted": "",
+          "sum": 601,
+          "lines": [
+            {
+              "text": "弁当は温めなくて大丈夫です。カイロもお願いします。",
+              "player": false
+            },
+            {
+              "text": "袋も一枚お願いします。",
+              "player": false
+            },
+            {
+              "text": "レシートはなくても大丈夫です。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
         }
       ]
     },
@@ -73,7 +160,7 @@
       "name": "伊藤 千尋",
       "voice": {
         "gender": "male",
-        "ref": "02",
+        "ref": "m02",
         "pitch": 0,
         "rate": 1.2,
         "lines": {},
@@ -83,7 +170,7 @@
       },
       "look": {
         "ht": 0,
-        "head": 5,
+        "head": 8,
         "hair": 9,
         "eye": 0,
         "mouth": 9,
@@ -113,7 +200,7 @@
           "sum": 678,
           "lines": [
             {
-              "text": "弁当だけ温めてください。",
+              "text": "弁当とプリンを一つずつ。弁当だけ温めてください。",
               "player": false
             },
             {
@@ -135,13 +222,67 @@
           ],
           "ready": false
         }
-      ]
+      ],
+      "story": {
+        "enabled": true,
+        "scenes": [
+          {
+            "id": "eccd3974-c039-4068-a4e8-7064c9ed09be",
+            "title": "初次見面",
+            "rules": [
+              {
+                "type": "meet",
+                "op": ">",
+                "value": 0
+              }
+            ],
+            "jp": "こんばんは。ここに来るのは初めてです。",
+            "answers": [
+              {
+                "jp": "何かお探しですか？",
+                "next": "15bd90b6-4838-49d3-b0f3-dc4241d45427"
+              },
+              {
+                "jp": "いらっしゃいませ。",
+                "next": ""
+              }
+            ]
+          },
+          {
+            "id": "15bd90b6-4838-49d3-b0f3-dc4241d45427",
+            "title": "撿到綠茶",
+            "jp": "実は、道で緑茶を拾ったんです。",
+            "cn": "其實，我在路上撿到了一瓶綠茶。",
+            "answers": [
+              {
+                "jp": "そうだったんですか。",
+                "cn": "原來是這樣啊。",
+                "next": "f8f1b21c-9787-41a4-8112-e5dfbf30a3da"
+              }
+            ],
+            "conditions": {}
+          },
+          {
+            "id": "f8f1b21c-9787-41a4-8112-e5dfbf30a3da",
+            "title": "客人兜售綠茶",
+            "conditions": {},
+            "jp": "この緑茶、買いませんか？",
+            "cn": "這瓶綠茶，你要買嗎？",
+            "products": [
+              {
+                "name": "緑茶"
+              }
+            ],
+            "answers": []
+          }
+        ]
+      }
     },
     {
       "name": "タパ・クリスナ",
       "voice": {
         "gender": "male",
-        "ref": "02",
+        "ref": "m02",
         "pitch": 4,
         "rate": 1.2,
         "lines": {},
@@ -198,7 +339,7 @@
       "name": "エディ・カレン",
       "voice": {
         "gender": "male",
-        "ref": "03",
+        "ref": "m03",
         "pitch": -1,
         "rate": 1,
         "lines": {},
@@ -228,6 +369,10 @@
               "price": 110
             },
             {
+              "name": "ガム",
+              "price": 110
+            },
+            {
               "name": "緑茶",
               "price": 150
             },
@@ -239,10 +384,10 @@
           "bag": false,
           "receipt": false,
           "wanted": "",
-          "sum": 400,
+          "sum": 510,
           "lines": [
             {
-              "text": "これで全部です。お会計をお願いします。",
+              "text": "ガムを2つ、緑茶を1本、おにぎりを1つお願いします。",
               "player": false
             },
             {
@@ -262,15 +407,99 @@
               "player": true
             }
           ],
-          "ready": false
+          "ready": false,
+          "customOrder": true
         }
-      ]
+      ],
+      "story": {
+        "enabled": true,
+        "scenes": [
+          {
+            "id": "f29b07f1-dea5-4cdb-8dd7-ac6b781432c3",
+            "title": "劇情1 你聞起來很香",
+            "jp": "……いい匂いがしますね。",
+            "cn": "……你聞起來很香。",
+            "answers": [],
+            "conditions": {
+              "meet": 1
+            }
+          },
+          {
+            "id": "fe81f6b5-d5de-4fd0-9ca3-bf61593461c1",
+            "title": "劇情2 掩蓋身份",
+            "jp": "食べ物を買うのは、身分を隠すためです。",
+            "cn": "我買食物只是為了掩蓋我的身份。",
+            "answers": [
+              {
+                "jp": "どんな身分ですか？",
+                "cn": "什麼身份？",
+                "next": "c4f256b4-fb9b-4eba-8ac8-4d5edfa8ea23"
+              }
+            ],
+            "conditions": {
+              "meet": 3
+            }
+          },
+          {
+            "id": "c4f256b4-fb9b-4eba-8ac8-4d5edfa8ea23",
+            "title": "不能透露",
+            "jp": "言えません。言ったら、あなたの命が危ないです。",
+            "cn": "我不能透露，否則你會有生命危險。",
+            "answers": [],
+            "conditions": {}
+          },
+          {
+            "id": "c05dd640-4f42-48c6-993b-e5727527a06f",
+            "title": "劇情3 販售炸雞",
+            "jp": "唐揚げを売りに来ました。これは私が作った唐揚げです。",
+            "cn": "我來賣炸雞。這是我自己炸的。",
+            "answers": [
+              {
+                "jp": "どうして唐揚げがあるんですか？",
+                "cn": "怎麼會有炸雞？",
+                "next": "8eb05c46-feb4-4f04-a1ab-4ed2108c966c"
+              }
+            ],
+            "conditions": {
+              "meet": 5
+            }
+          },
+          {
+            "id": "8eb05c46-feb4-4f04-a1ab-4ed2108c966c",
+            "title": "我跑去炸的",
+            "jp": "揚げに行ったんです。",
+            "cn": "我跑去炸的。",
+            "answers": [
+              {
+                "jp": "いえ、そうじゃなくて、鶏はどこから来たんですか？",
+                "cn": "不是，我是說哪來的雞？",
+                "next": "53b99338-3715-4a0d-92ad-4ade72542929"
+              }
+            ],
+            "conditions": {}
+          },
+          {
+            "id": "53b99338-3715-4a0d-92ad-4ade72542929",
+            "title": "山上抓的",
+            "jp": "近くの山で捕まえました。",
+            "cn": "附近山上抓的。",
+            "answers": [],
+            "products": [
+              {
+                "name": "唐揚げ",
+                "qty": 3
+              }
+            ],
+            "conditions": {}
+          }
+        ]
+      }
     },
     {
       "name": "薔薇 黑影",
       "voice": {
         "gender": "male",
-        "ref": "03",
+        "ref": "m03",
         "pitch": 0,
         "rate": 1.1,
         "lines": {},
@@ -308,7 +537,7 @@
               "player": false
             },
             {
-              "text": "レシート、いただけますか？",
+              "text": "レシート、もらえますか？",
               "player": false
             },
             {
@@ -320,7 +549,7 @@
               "player": true
             }
           ],
-          "ready": true
+          "ready": false
         },
         {
           "id": "1041cd7a-8740-4fb8-b39a-b244d8111fde",
@@ -341,7 +570,7 @@
           "sum": 570,
           "lines": [
             {
-              "text": "温めるのはパスタだけでお願いします。",
+              "text": "おにぎりを一つと、パスタをお願いします。温めるのはパスタだけでお願いします。",
               "player": false
             },
             {
@@ -361,7 +590,7 @@
               "player": true
             }
           ],
-          "ready": true
+          "ready": false
         }
       ]
     },
@@ -369,7 +598,7 @@
       "name": "液什 玥",
       "voice": {
         "gender": "female",
-        "ref": "01",
+        "ref": "m01",
         "pitch": 3,
         "rate": 1.25,
         "lines": {},
@@ -421,13 +650,139 @@
           ],
           "ready": false
         }
-      ]
+      ],
+      "story": {
+        "enabled": true,
+        "scenes": [
+          {
+            "id": "c8c802d7-38d3-4c84-8393-1d6f8b8b4819",
+            "title": "劇情1 有賣筆嗎",
+            "jp": "ここ、ペンは売っていますか？あ、やっぱりいいです。持っていますから。",
+            "next": "945d4ec3-154a-4587-8056-edb6de5a0292",
+            "answers": [
+              {
+                "jp": "わかりました。",
+                "cn": "我知道了。",
+                "next": "",
+                "defaultReply": true,
+                "acknowledgement": "わかりました。"
+              }
+            ],
+            "conditions": {
+              "meet": 1
+            }
+          },
+          {
+            "id": "818aafde-ead0-437d-a6f5-22f9a0f19e53",
+            "title": "劇情2 蘋果",
+            "jp": "ここ、りんごは売っていますか？うちのりんごが、もうすぐなくなるんです。面倒ですね。",
+            "next": "01ee66ea-d8bb-4d2c-a6a7-30bfd53620fc",
+            "answers": [
+              {
+                "jp": "はい。",
+                "cn": "好的。",
+                "next": "e7411161-4a33-48ea-b835-f372b9941b43",
+                "defaultReply": true
+              },
+              {
+                "jp": "ここには売っていません。",
+                "cn": "這裡沒有賣。",
+                "next": "86b7d690-c535-46a2-99ea-684cf267bdc1"
+              }
+            ],
+            "conditions": {
+              "meet": 3
+            }
+          },
+          {
+            "id": "86b7d690-c535-46a2-99ea-684cf267bdc1",
+            "title": "那要買我的蘋果嗎",
+            "jp": "じゃあ、私のりんごを二つ、買いませんか？",
+            "cn": "那要買我的兩顆蘋果嗎？",
+            "answers": [
+              {
+                "jp": "買います。",
+                "cn": "我買。",
+                "buy": true,
+                "saleChoice": "buy",
+                "next": ""
+              },
+              {
+                "jp": "買いません。",
+                "cn": "我不買。",
+                "saleChoice": "decline",
+                "next": ""
+              }
+            ],
+            "products": [
+              {
+                "name": "プリン",
+                "qty": 2
+              }
+            ],
+            "conditions": {}
+          },
+          {
+            "id": "e7411161-4a33-48ea-b835-f372b9941b43",
+            "title": "不想吃超商的",
+            "jp": "でも、コンビニのは食べたくないんです。",
+            "cn": "但我不想吃超商賣的。",
+            "answers": [
+              {
+                "jp": "はい。",
+                "cn": "好的。",
+                "next": "",
+                "defaultReply": true
+              }
+            ],
+            "conditions": {}
+          },
+          {
+            "id": "93ffab42-6efc-4680-9639-c32ad07d377f",
+            "title": "劇情3 犯罪率與神",
+            "jp": "最近、犯罪率が過去最低なんですって。きっと神様のおかげですよ。",
+            "cn": "最近的犯罪率創新低。肯定是因為神的關係。",
+            "answers": [
+              {
+                "jp": "承知しました。",
+                "cn": "明白了。",
+                "next": "",
+                "defaultReply": true,
+                "acknowledgement": "承知しました。"
+              },
+              {
+                "jp": "GTAのおかげじゃないですか？",
+                "next": "7094126b-37d6-460a-bbff-b8c48c8e69a9"
+              }
+            ],
+            "conditions": {
+              "meet": 5
+            }
+          },
+          {
+            "id": "7094126b-37d6-460a-bbff-b8c48c8e69a9",
+            "title": "什麼神的簡稱",
+            "jp": "それって、何かの神様の略ですか？",
+            "cn": "那是什麼神的簡稱嗎？",
+            "answers": [
+              {
+                "jp": "何でもありません。",
+                "cn": "沒什麼。",
+                "next": "",
+                "defaultReply": true,
+                "acknowledgement": "何でもありません。"
+              }
+            ],
+            "conditions": {}
+          }
+        ]
+      }
     },
     {
       "name": "青木 拓海",
       "voice": {
         "gender": "male",
-        "ref": "03",
+        "ref": "m03",
         "pitch": 3,
         "rate": 1,
         "lines": {},
@@ -490,7 +845,7 @@
       "name": "山崎 春",
       "voice": {
         "gender": "male",
-        "ref": "01",
+        "ref": "m01",
         "pitch": 2,
         "rate": 0.95,
         "lines": {},
@@ -547,8 +902,8 @@
       "name": "松本 七海",
       "voice": {
         "gender": "male",
-        "ref": "01",
-        "pitch": 3,
+        "ref": "m05",
+        "pitch": 2,
         "rate": 1,
         "lines": {},
         "seed": 851219,
@@ -559,14 +914,138 @@
         "ht": 0,
         "head": 5,
         "hair": 5,
-        "eye": 6,
+        "eye": 5,
         "mouth": 0,
-        "body": 9,
+        "body": 6,
         "skin": 0,
         "hc": 2
       },
       "id": "72f250a7-6fcd-4a99-b27e-57f74da90c83",
+      "active": true,
+      "scripts": [
+        {
+          "id": "ca2fd30b-d98b-4724-93df-437ddec6afeb",
+          "kind": "simple",
+          "order": [
+            {
+              "name": "サンドイッチ",
+              "price": 260
+            },
+            {
+              "name": "おにぎり",
+              "price": 140
+            }
+          ],
+          "bag": false,
+          "receipt": true,
+          "wanted": "",
+          "sum": 400,
+          "lines": [
+            {
+              "text": "サンドイッチを1つ、おにぎりを1つお願いします。",
+              "player": false
+            },
+            {
+              "text": "そのままで大丈夫です。",
+              "player": false
+            },
+            {
+              "text": "レシート、いただけますか？",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false,
+          "customOrder": true
+        }
+      ]
+    },
+    {
+      "name": "佐々木 直樹",
+      "voice": {
+        "gender": "female",
+        "ref": "",
+        "pitch": 0,
+        "rate": 1,
+        "lines": {},
+        "seed": 617058
+      },
+      "look": {
+        "ht": 2,
+        "head": 0,
+        "hair": 0,
+        "eye": 9,
+        "mouth": 9,
+        "body": 7,
+        "skin": 0,
+        "hc": 4
+      },
+      "id": "ab925b91-a50a-4458-b8be-ea67ead9ca66",
       "active": true
+    },
+    {
+      "name": "琉璃 風",
+      "voice": {
+        "gender": "male",
+        "ref": "m06",
+        "pitch": -1,
+        "rate": 1,
+        "lines": {},
+        "seed": 435430
+      },
+      "look": {
+        "ht": 2,
+        "head": 3,
+        "hair": 7,
+        "eye": 5,
+        "mouth": 5,
+        "body": 4,
+        "skin": 0,
+        "hc": 0
+      },
+      "id": "79b30011-0004-4d89-af6d-452d460d1f83",
+      "active": true,
+      "scripts": [
+        {
+          "id": "ab113d78-22f3-42ad-b304-4fb4814adebe",
+          "kind": "hot",
+          "order": [],
+          "bag": false,
+          "receipt": true,
+          "wanted": "唐揚げ",
+          "sum": 220,
+          "lines": [
+            {
+              "text": "唐揚げ、一つもらえますか？",
+              "player": false
+            },
+            {
+              "text": "袋は大丈夫です。",
+              "player": false
+            },
+            {
+              "text": "レシートもお願いします。",
+              "player": false
+            },
+            {
+              "text": "いらっしゃいませ！",
+              "player": true
+            },
+            {
+              "text": "次の方！",
+              "player": true
+            }
+          ],
+          "ready": false
+        }
+      ]
     }
   ],
   "player": {
@@ -586,5 +1065,5 @@
     "owner": "player",
     "prompt": "[detached tone]"
   },
-  "revision": 95
+  "revision": 137
 }

@@ -233,10 +233,11 @@ function mkC(type,id,options={}){
   c.intro=rnd([line('この申込用紙でチケットを発券していただけますか。','可以用這張申請單印票嗎？'),line('予約しておいたチケットを受け取りたいんですが。','我想領取事先預約的票。')]);
  }
  if(type==='hot'||type==='cig'){
-  const pool=type==='hot'?HOT:CIG,w=rnd(pool),change=options.change??(Math.random()<.6),v=change?rnd(pool.filter(x=>x!==w)):w;
-  const label=x=>type==='hot'?x[3]:x[0]+'番のたばこ';
-  const zh=x=>type==='hot'?x[2]:x[0]+'號香菸';
-  c.want={kind:type,key:v[0],name:type==='hot'?v[0]:v[0]+'番',price:v[1]};
+  const pool=type==='hot'?HOT:[CIGARETTE],w=rnd(pool);
+  const change=type==='hot'&&(options.change??(Math.random()<.6)),v=change?rnd(pool.filter(x=>x!==w)):w;
+  const label=x=>type==='hot'?x[3]:x[0];
+  const zh=x=>type==='hot'?x[2]:chinese(x[0]);
+  c.want={kind:type,key:v[0],name:v[0],price:v[1]};
   c.intro=rnd([line(label(w)+'を一ついただけますか。','可以給我一份'+zh(w)+'嗎？'),line(label(w)+'を一つお願いしたいんですが。','想麻煩給我一份'+zh(w)+'。'),line(label(w)+'を一つ取ってもらえますか。','能幫我拿一份'+zh(w)+'嗎？')]);
   if(change)c.change=rnd([line('すみません、やっぱり'+label(v)+'にします。','不好意思，還是改成'+zh(v)+'。'),line('あ、'+label(w)+'じゃなくて、'+label(v)+'に替えてください。','啊，不是'+zh(w)+'，請改成'+zh(v)+'。')]);
   if(type==='hot'&&options.stock){c.stock=w[0];c.stockReading=w[3];c.change=line('そうですか。では、代わりに'+label(v)+'を一つお願いします。','這樣啊，那改成一份'+zh(v)+'。')}
@@ -272,11 +273,18 @@ function registerProducts(group,names){
 registerProducts('bottel',['緑茶','飲料水']);
 registerProducts('item',['レシート','おにぎり','サンドイッチ','即席麺','プリン','ガム','唐揚げ','竜田揚げ','フランク','コロッケ','肉まん','あんまん','たばこ']);
 registerProducts('itemL',['レジ袋','筆記本','小牛皮紙袋','透明塑膠袋','申込用紙','チケット','弁当','パスタ','グラタン']);
+['絆創膏','カイロ','ノート','ポテトチップス','メロンパン','ベーグル','アイスキャンディー'].forEach((name,i)=>{
+ productImages.set(name,{group:'item',sprite:i});
+});
 function productImage(name){
  return productImages.get(/^\d+番$/.test(name)?'たばこ':name.split('\n')[0]);
 }
 function productArt(name){
  const art=productImage(name);
+ if(art?.sprite!=null){
+  const x=[0,100/3,200/3,100][art.sprite%4],y=art.sprite<4?0:100;
+  return '<span class="productArt productSprite" aria-hidden="true" style="--sprite-x:'+x+'%;--sprite-y:'+y+'%"></span>';
+ }
  return art?'<img class="productArt" draggable="false" alt="" src="'+art.src+'">':'';
 }
 function build(){
@@ -306,8 +314,9 @@ function build(){
  };
 
  drag($('scn'));cable();renderL();renderR()}
-function renderL(){const hot=Lp==='hot';$('lp').classList.toggle('cigRack',!hot);$('ltitle').innerHTML=hot?T('ホットスナック','熱食櫃'):T('たばこ','香煙櫃');
- $('lgrid').innerHTML=(hot?HOT.map(h=>`<button data-k="${h[0]}">${productArt(h[0])}<span>${T(h[0],h[2])}\n¥${h[1]}</span></button>`):CIG.map(c=>`<button data-k="${c[0]}">${productArt('たばこ')}<span>${T(c[0]+'番',c[0]+'號')}\n¥${c[1]}</span></button>`)).join('');
+function renderL(){const hot=Lp==='hot';$('ltitle').innerHTML=hot?T('ホットスナック','熱食櫃'):T('たばこ','香菸');
+ const products=hot?HOT:[CIGARETTE];
+ $('lgrid').innerHTML=products.map(([name,price,cn])=>`<button data-k="${name}">${productArt(name)}<span>${T(name,cn||chinese(name))}\n¥${price}</span></button>`).join('');
  $('lgrid').querySelectorAll('button').forEach(b=>b.onclick=()=>pick(Lp,b.dataset.k));
  $('sl').innerHTML=hot?T('切り替え：たばこ','切換機台：香煙櫃'):T('切り替え：ホットスナック','切換機台：熱食櫃')}
 function renderR(){$('rA').hidden=Rp!=='reg';$('rB').hidden=Rp!=='mw';$('rA').style.display=Rp==='reg'?'flex':'none';$('rB').style.display=Rp==='mw'?'flex':'none';

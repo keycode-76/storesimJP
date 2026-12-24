@@ -50,7 +50,22 @@ function skin(img,style,facial=false){
  }
  ctx.putImageData(pixels,0,0);versions[style]=layer;return layer;
 }
-function render(v,blink=false,open=false,dark=0){const canvas=mk(),x=canvas.getContext("2d");const L=[skin(I.body[v.body],v.skin),skin(I.head[v.head],v.skin),skin((open?I.mouthOpen:I.mouth)[v.mouth],v.skin,true),skin((blink?I.eyeC:I.eye)[v.eye],v.skin,true),hair(I.hair[v.hair],HC[v.hc])];
+function faceLayers(v,blink,open){
+ return [
+  skin(I.head[v.head],v.skin),
+  skin((open?I.mouthOpen:I.mouth)[v.mouth],v.skin,true),
+  skin((blink?I.eyeC:I.eye)[v.eye],v.skin,true),
+  hair(I.hair[v.hair],HC[v.hc])
+ ];
+}
+function renderHead(v,open=false){
+ const canvas=document.createElement('canvas'),size=72;
+ canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');
+ for(const layer of faceLayers(v,false,open))ctx.drawImage(layer,(W-size)/2,10,size,size,0,0,size,size);
+ return canvas;
+}
+function render(v,blink=false,open=false,dark=0){const canvas=mk(),x=canvas.getContext("2d");const L=[skin(I.body[v.body],v.skin),...faceLayers(v,blink,open)];
 if(dark>0){
  const eyes=mk(),ctx=eyes.getContext('2d');
  ctx.drawImage(L[3],0,0);
@@ -86,5 +101,5 @@ function randomName(){
  const pick=items=>items[Math.floor(Math.random()*items.length)];
  return pick(surnames)+' '+pick(givenNames);
 }
-return {parseList,randomName,ready,render,K,names,lab,random,read,key};
+return {parseList,randomName,ready,render,renderHead,K,names,lab,random,read,key};
 })();

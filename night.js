@@ -4,12 +4,12 @@ function startNight(){
  root.id='night';document.body.append(root);
  root.innerHTML=`
  <div class="shop"><div class="guest"></div></div>
- <header><div class="shiftClock"><span>第一夜</span><time>00:00</time></div><canvas width="480" height="92" aria-label="心電図"></canvas><button id="eye" aria-label="指さし翻訳の切り替え" aria-pressed="false"><svg viewBox="0 0 42 26" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 13Q21 -9 40 13Q21 35 2 13Z"/><circle cx="21" cy="13" r="6"/><circle cx="21" cy="13" r="2" fill="currentColor"/></svg></button></header>
- <div class="counter"><button id="takeBag">${productArt('レジ袋')}<small>レジ袋</small></button></div>
+ <header><div class="shiftClock"><span>第一夜</span><time>00:00</time></div><canvas width="480" height="92" aria-label="心電図"></canvas><button id="eye" aria-label="中国語表示の切り替え" aria-pressed="false"><svg viewBox="0 0 42 26" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 13Q21 -9 40 13Q21 35 2 13Z"/><circle cx="21" cy="13" r="6"/><circle cx="21" cy="13" r="2" fill="currentColor"/></svg></button></header>
+ <div class="counter"><button id="takeBag">${productArt('レジ袋')}<small data-cn="購物袋">レジ袋</small></button></div>
  <div class="station">
   <div class="machine">
+   <div id="turnover"><span data-cn="當前營業額">現在の売上</span><output id="turnoverAmount">0円</output></div>
    <div id="paperKey"><span id="paperLabel"></span><div class="slot"></div></div>
-   <div id="bin" class="appliance"><span class="applianceWindow" aria-hidden="true"></span><span>ゴミ箱</span></div>
    </div>
   <div class="keys"></div>
   <div class="dock">
@@ -24,17 +24,25 @@ function startNight(){
  </div>
  <svg class="wire"><path stroke="#090b0c" stroke-width="4" fill="none"/></svg>
  <div id="speech" hidden><span id="speaker"></span><span id="words"></span><button id="advanceSpeech" aria-label="会話を進める"><span id="arrow">▼</span></button></div>
- <section class="notebookOverlay" role="dialog" aria-label="ノート">
+ <section class="notebookOverlay" role="dialog" aria-labelledby="bookTitle" aria-modal="true">
   <div class="notebook">
    <div class="notebookBar"><h2 id="bookTitle" lang="ja">勤務ルール</h2><button id="closeBook" type="button" hidden>閉じる</button></div>
-   <div class="notebookPage">
-    <div class="notebookSection" id="rulesPage">
-     <h1>第一夜</h1>
-    <ul><li>入店音が鳴ったら、2秒以内に「いらっしゃいませ」を押します。</li><li>目のボタンを押し、文字を指すと翻訳が表示されます。もう一度押すと戻ります。スキャナーを商品までドラッグして読み取ります。</li><li>カウンターの矢印で売り場を切り替えます。ホットスナックは袋を選んでから取り、温めた商品はレンジから取り出してください。</li><li>レジ画面でレシートをカウンターへドラッグします。不要なものはゴミ箱へ入れてください。</li><li>翻訳した文をタップするとノートに登録されます。</li></ul>
-    </div>
-    <div class="notebookSection" id="vocabPage" hidden><ul id="savedWords"></ul></div>
+   <div class="notebookPage" id="rulesPage">
+    <ul data-rule-page>
+     <li>目のボタンを押すと中国語で表示され、もう一度押すと日本語に戻ります。</li>
+     <li>スキャナーを商品までドラッグして読み取ります。</li>
+     <li>カウンターの矢印で売り場を切り替えます。ホットスナックは袋を選んでから取り、温めた商品はレンジから取り出してください。</li>
+    </ul>
+    <ul data-rule-page hidden>
+     <li>レシートが必要なときはカウンターへドラッグします。不要なときは、そのまま「次の方」を押します。</li>
+     <li>チケットは申込用紙を読み取ってから発券し、印刷されたチケットをカウンターに渡します。</li>
+    </ul>
    </div>
-   <div class="notebookFooter"><button id="begin" type="button">勤務開始</button></div>
+   <nav class="rulePages" aria-label="勤務ルールのページ">
+    <button id="prevRule" type="button" aria-controls="rulesPage">← 前のページ</button>
+    <span id="rulePageNumber" aria-live="polite"></span>
+    <button id="nextRule" type="button" aria-controls="rulesPage">次のページ →</button>
+   </nav>
   </div>
  </section>
  <section class="splash" hidden></section>`;
@@ -46,65 +54,29 @@ function startNight(){
  const ruby=s=>s.replace(pattern,j=>'<ruby>'+j+'<rt>'+readings[j]+'</rt></ruby>');
  const pair=(jp,cn)=>({jp,cn});
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
- const greet=pair('いらっしゃいませ','歡迎光臨'),pay=pair('お会計','結帳'),next=pair('次の方','下一位');
- let cn=false,clock=0,index=0,current,guests,errors,bad,phase='start',audio,deadline=0,alarm=0,expiry=0,keyboard=[],lineNow,advanceText,typing,letters=0;
- const notebook=get('.notebookOverlay'),bookViewport=get('.notebookPage'),bookTitle=get('#bookTitle');
- const rulesPage=get('#rulesPage'),vocabPage=get('#vocabPage');
- const closeBook=get('#closeBook'),savedWords=get('#savedWords');
- const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ja',{granularity:'word'}):null;
- const usesJapanese=/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
- const vocabularyKey='night.vocabulary';
- const vocabulary=new Map();
- const cigaretteNumbers=new Map(Array.from({length:100},(_,i)=>[numberReading(i+1)+'ばん',i+1]));
- const meanings=new Map([...words,...Object.entries({
-  'これ':'這個、這些','全部':'全部','お会計':'結帳','会計':'結帳','合計':'合計',
-  'お預かりします':'收下（敬語）','預かり':'收下、代為保管','お釣り':'找零','釣り':'找零','円':'日圓',
-  'たばこ':'香菸','この':'這個（放在名詞前）','一つ':'一個、一份','一枚':'一張、一個（薄平物品的量詞）',
-  '一':'一','枚':'張、枚（量詞）','つ':'個（量詞）','ばん':'號','袋':'袋子','結構':'不用了（婉拒）',
-  'も':'也','は':'提示話題的助詞','を':'標示動作對象的助詞','の':'連接名詞、表示所屬的助詞','で':'表示方式或工具；也可表示到此為止',
-  'だけ':'只、僅','温めて':'加熱（て形）','温めなくて':'不用加熱（否定て形）','温め':'加熱','なく':'沒有、不做','て':'連接動作的助詞',
-  'ください':'請','大丈夫':'沒問題、可以','不要':'不需要','です':'是（禮貌說法）','か':'表示疑問的助詞',
-  'お願いします':'麻煩您、拜託您','願い':'請求','ます':'表示禮貌語氣的語尾',
-  '申込':'申請','用紙':'表單、用紙','いらっしゃいませ':'歡迎光臨','次の方':'下一位',
-  '電子レンジ':'微波爐','できあがり':'完成','ホットスナック':'熱食點心','勤務ルール':'值班守則'
- })]);
- const dialogueTerms=new RegExp([...meanings.keys(),...cigaretteNumbers.keys()].sort((a,b)=>b.length-a.length).join('|'),'uy');
- const exampleLines=[
-  pair('これで全部です。お会計をお願いします。','就這些，請幫我結帳。'),
-  pair('合計は500円です。1000円お預かりします。お釣りは？','合計 500 日圓。收到 1000 日圓，該找多少？'),
-  pair('じゅうにばんのたばこを一つお願いします。','請給我一包 12 號香菸。'),
-  pair('袋も一枚お願いします。','也請給我一個袋子。'),
-  pair('袋は結構です。','不用袋子。'),
-  pair('この申込用紙で映画のチケットをお願いします。','請用這張申請單幫我印電影票。'),
-  pair('弁当だけ温めてください。','請只加熱便當。'),
-  pair('弁当は温めなくて大丈夫です。','便當不用加熱。'),
-  pair('レシートは不要です。','不用收據。')
- ];
- function meaningOf(word){
-  if(cigaretteNumbers.has(word))return cigaretteNumbers.get(word)+'號';
-  if(/^\d+$/.test(word))return word+'（數字）';
-  return meanings.get(word)||'';
+ const pay=pair('お会計','結帳'),next=pair('次の方','下一位');
+ let cn=false,clock=0,index=0,current,guests,guestErrors=[],phase='start',audio,keyboard=[],lineNow,advanceText,typing,letters=0;
+ let turnover=0;
+ const notebook=get('.notebookOverlay'),closeBook=get('#closeBook');
+ const rulePages=notebook.querySelectorAll('[data-rule-page]'),prevRule=get('#prevRule'),nextRule=get('#nextRule');
+ let rulePage=0;
+ function showRulePage(index){
+  rulePage=Math.max(0,Math.min(index,rulePages.length-1));
+  rulePages.forEach((page,i)=>{page.hidden=i!==rulePage});
+  get('#rulePageNumber').textContent=(rulePage+1)+' / '+rulePages.length;
+  prevRule.disabled=rulePage===0;
+  const lastPage=rulePage===rulePages.length-1;
+  const canBegin=lastPage&&phase==='start';
+  nextRule.textContent=canBegin?'勤務開始':'次のページ →';
+  nextRule.classList.toggle('startShift',canBegin);
+  nextRule.disabled=lastPage&&!canBegin;
  }
- function defaultExample(word){
-  const example=exampleLines.find(line=>line.jp.includes(word));
-  if(example)return example;
-  if(words.has(word))return pair(word+'をお願いします。','請給我'+words.get(word)+'。');
-  if(cigaretteNumbers.has(word))return pair(word+'のたばこをお願いします。','請給我'+meaningOf(word)+'香菸。');
-  if(/^\d+$/.test(word))return pair('合計は'+word+'円です。','合計 '+word+' 日圓。');
-  return null;
- }
- let bookOpenedAt=0,remainingBell=0;
- try{
-  const saved=JSON.parse(localStorage.getItem(vocabularyKey));
-  if(Array.isArray(saved))for(const entry of saved){
-   if(typeof entry==='string'){vocabulary.set(entry,defaultExample(entry));continue}
-   if(typeof entry?.word==='string'&&typeof entry.jp==='string'&&typeof entry.cn==='string'){
-    const example=pair(entry.jp,entry.cn);
-    if(Number.isInteger(entry.night)&&entry.night>0)example.night=entry.night;
-    vocabulary.set(entry.word,example);
-   }
-  }
- }catch{ /* The notebook can still collect words in this session. */ }
+ prevRule.onclick=()=>showRulePage(rulePage-1);
+ nextRule.onclick=()=>{
+  if(rulePage<rulePages.length-1)showRulePage(rulePage+1);
+  else if(phase==='start')begin();
+ };
+ let bookOpenedAt=0;
  const format=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
  let since=0,baseMinute=0;
  function tick(m){
@@ -119,8 +91,16 @@ function startNight(){
   get('time').textContent=format(clock);
  },250);
  function label(el,p){
-  el.readingPair=p;
-  el.innerHTML=(p.art?productArt(p.art):'')+(cn&&pointed===el?esc(p.cn):ruby(esc(p.jp)));
+  el.innerHTML=(p.art?productArt(p.art):'')+(cn?esc(p.cn||p.jp):ruby(esc(p.jp)));
+ }
+ function setText(el,jp,translation=jp){
+  el.dataset.jp=jp;
+  el.dataset.cn=translation;
+  el.textContent=cn?translation:jp;
+ }
+ function setTurnover(amount){
+  turnover=amount;
+  setText(get('#turnoverAmount'),amount+'円',amount+' 日圓');
  }
  function display(){
   label(get('#paperLabel'),pair('レシート','收據'));
@@ -129,55 +109,14 @@ function startNight(){
   const speaker=get('#speaker');
   speaker.hidden=lineNow.staff;
   speaker.textContent=lineNow.staff?'':current.name;
-  if(cn){
-   const lines=lineNow.jp.split('\n'),translations=lineNow.cn.split('\n');
-   const words=get('#words');
-   if(words.source!==lineNow||!words.querySelector('.readLine')){
-    words.source=lineNow;words.replaceChildren();
-    lines.forEach((jp,i)=>{
-     const span=document.createElement('span');span.className='readLine';
-     span.readingPair=pair(jp,translations[i]||lineNow.cn);
-     span.innerHTML=ruby(esc(jp));if(i)words.append('\n');words.append(span);
-    });
-   }
-  }else get('#words').innerHTML=ruby(esc(lineNow.jp.slice(0,letters)));
- }
- let notePage=0;
- const pages=document.createElement('div');pages.className='notePages';
- bookViewport.after(pages);
- function renderVocabulary(){
-  const count=Math.max(1,Math.ceil(vocabulary.size/3));
-  notePage=Math.min(notePage,count-1);
-  pages.hidden=!rulesPage.hidden;
-  pages.innerHTML='<button type="button">‹ 前のページ</button><span>'+(notePage+1)+' / '+count+'</span><button type="button">次のページ ›</button>';
-  const [prev,next]=pages.querySelectorAll('button');
-  prev.disabled=!notePage;next.disabled=notePage+1>=count;
-  prev.onclick=()=>{notePage--;renderVocabulary()};
-  next.onclick=()=>{notePage++;renderVocabulary()};
-  bookViewport.scrollTop=0;
-  savedWords.replaceChildren();
-  for(const [word,example] of [...vocabulary].reverse().slice(notePage*3,notePage*3+3)){
-   const entry=document.createElement('li');
-   entry.innerHTML=example?.jp===word?'<strong lang="ja">'+ruby(esc(word))+'</strong><div lang="zh-Hant">'+esc(example.cn)+'</div>':'<strong lang="ja">'+ruby(esc(word))+'</strong><div lang="zh-Hant">'+esc(meaningOf(word)||'中国語訳なし')+'</div>'+
-    (example?'<div class="wordExample" lang="ja">'+ruby(esc(example.jp))+'</div><div lang="zh-Hant">'+esc(example.cn)+'</div>':
-     '<div class="wordExample">例文なし</div>');
-   const remove=document.createElement('button');
-   remove.type='button';remove.className='forgetWord';remove.textContent='削除';
-   remove.setAttribute('aria-label','削除 '+word);
-   remove.onclick=()=>{
-    vocabulary.delete(word);persistVocabulary();renderVocabulary();
-   };
-   entry.prepend(remove);savedWords.append(entry);
-  }
- }
- function showVocabulary(){
-  rulesPage.hidden=true;vocabPage.hidden=false;
-  notePage=0;renderVocabulary();bookTitle.textContent='ノート';bookTitle.lang='ja';
-  bookViewport.scrollTop=0;
+  const words=get('#words');
+  if(cn)words.textContent=lineNow.cn||lineNow.jp;
+  else words.innerHTML=ruby(esc(lineNow.jp.slice(0,letters)));
  }
  function notebookMode(open){
   notebook.hidden=!open;
   root.classList.toggle('notebook-open',open);
+  eye.inert=open;
   notebookKey.inert=open;notebookKey.setAttribute('aria-expanded',String(open));
   desk.inert=open;station.inert=open||inStock();
   room.inert=tools.inert=open||!inStock();
@@ -188,11 +127,10 @@ function startNight(){
   }else display();
  }
  function openNotebook(){
-  if(!notebook.hidden||!current||['start','preparing','arriving','leaving','over'].includes(phase)||activeMove||dragId!==null||current.waiting)return;
-  language(false);bookOpenedAt=performance.now();
-  clearTimeout(alarm);clearTimeout(expiry);clearInterval(heatingTimer);clearInterval(typing);
-  remainingBell=deadline?Math.max(1,deadline-bookOpenedAt):0;
-  showVocabulary();notebookMode(true);closeBook.focus();
+  if(!notebook.hidden||!current||['start','preparing','arriving','leaving','over'].includes(phase)||activeMove||dragId!==null)return;
+  bookOpenedAt=performance.now();
+  clearInterval(heatingTimer);clearInterval(typing);
+  showRulePage(0);notebookMode(true);closeBook.focus();
  }
  closeBook.onclick=()=>{
   if(notebook.hidden||!bookOpenedAt)return;
@@ -203,74 +141,19 @@ function startNight(){
   notebookMode(false);notebookKey.focus();
   if(lineNow&&letters<lineNow.jp.length)startTyping();
   if(oven.classList.contains('busy')){heatUntil+=paused;heatingTimer=setInterval(updateHeating,100)}
-  if(remainingBell){deadline=now+remainingBell;expiry=setTimeout(expire,remainingBell);remainingBell=0}
-  else schedule();
  };
- function persistVocabulary(){
-  const entries=[...vocabulary].map(([word,example])=>example?{word,...example}:word);
-  try{localStorage.setItem(vocabularyKey,JSON.stringify(entries))}catch{ /* Keep the in-session collection. */ }
- }
- let swayTimer,direction=1;
- function swayGuest(){
-  const actor=get('.guest');
-  const duration=35+Math.random()*45;
-  direction*=-1;
-  actor.style.transition='transform '+duration+'ms linear';
-  actor.style.transform='translateX('+(direction*(.16+Math.random()*.56))+'cqw)';
-  swayTimer=setTimeout(swayGuest,duration);
- }
- let pointed=null,original='',pending=null;
- function savePointed(){
-  if(!pointed||!pending||vocabulary.has(pending.jp))return;
-  vocabulary.set(pending.jp,{jp:pending.jp,cn:pending.cn,night:storyState.day});
-  persistVocabulary();notePage=0;
- }
- const fixedText={'ゴミ箱':'垃圾桶','紙袋':'紙袋','中華まん用袋':'包子袋','電子レンジ':'微波爐','できあがり':'加熱完成','レジ袋':'購物袋','第一夜':'第一夜'};
- function targetOf(element){
-  const box=element.closest('.readLine,.keys button,#paperLabel,#bin,#takeBag,[data-wrap],#oven,.rack button,.goods em,.shiftClock span');
-  if(!box)return null;
-  return box.querySelector('small,b,#ovenText,span:last-child')||box;
- }
- function unpoint(){
-  if(!pointed)return;
-  pointed.classList.remove('translated');
-  if(pointed.id!=='ovenText'||pointed.textContent===pending?.cn)pointed.innerHTML=original;
-  pointed=null;
- }
- function point(el){
-  if(el===pointed)return;
-  unpoint();if(!el)return;
-  const jp=el.textContent.trim();
-  const value=el.readingPair||pair(jp,fixedText[jp]||chinese(jp));
-  if(!value.jp||!value.cn||/^\d+:/.test(jp))return;
-  original=el.innerHTML;pointed=el;pending=value;
-  el.classList.add('translated');
-  el.textContent=value.cn;
- }
  function language(on){
-  unpoint();pending=null;
-  cn=on;root.classList.toggle('readingMode',on);
+  cn=on;
+  root.classList.toggle('readingMode',on);
   eye.setAttribute('aria-pressed',String(on));
+  for(const el of root.querySelectorAll('[data-cn]')){
+   el.dataset.jp??=el.textContent;
+   el.textContent=on?el.dataset.cn:el.dataset.jp;
+  }
   if(on&&lineNow){clearInterval(typing);letters=lineNow.jp.length}
-  display();MK.hold(on);
-  clearTimeout(swayTimer);
-  if(on&&!matchMedia('(prefers-reduced-motion: reduce)').matches)swayGuest();
-  else get('.guest').style.removeProperty('transform');
+  display();
  }
  eye.onclick=()=>language(!cn);
- eye.oncontextmenu=e=>e.preventDefault();
- root.addEventListener('pointermove',e=>{
-  if(cn&&e.pointerType!=='touch')point(targetOf(e.target));
- });
- root.addEventListener('pointerleave',()=>{if(cn)unpoint()});
- for(const type of ['pointerdown','click'])root.addEventListener(type,e=>{
-  if(!cn||eye.contains(e.target)||e.target.closest('#notebookKey')||e.target===arrow)return;
-  e.stopImmediatePropagation();e.preventDefault();
-  if((type==='pointerdown'&&e.button===0)||(type==='click'&&!e.detail)){
-   point(targetOf(e.target));
-   savePointed();
-  }
- },true);
  function pad(entries){
   keyboard=entries;keys.replaceChildren();
   for(const [p,fn,style] of entries){
@@ -284,7 +167,7 @@ function startNight(){
   if(!p)return;
   if(p.voice&&p.voice.owner!=='player')Voices.say(p.voice);
   else if(p.parts)for(const voice of p.parts)Voices.say(voice);
-  if(calm||staff)letters=p.jp.length;
+  if(cn||calm||staff)letters=p.jp.length;
   else startTyping();
   display();
  }
@@ -292,8 +175,8 @@ function startNight(){
   typing=setInterval(()=>{letters++;display();if(letters>=lineNow.jp.length)clearInterval(typing)},38);
  }
  function advanceLine(){
-  if(!lineNow||cn)return;
-  if(!cn&&letters<lineNow.jp.length){letters=lineNow.jp.length;clearInterval(typing);display();return}
+  if(!lineNow)return;
+  if(letters<lineNow.jp.length){letters=lineNow.jp.length;clearInterval(typing);display();return}
   if(advanceText){const go=advanceText;advanceText=null;go()}
  }
  get('#advanceSpeech').onclick=advanceLine;
@@ -321,7 +204,7 @@ function startNight(){
  }
  function ecg(t){
   if(!notebook.hidden&&phase!=='start'){previous=t;requestAnimationFrame(ecg);return}
-  const beatsPerMinute=65+(100-nightScore())*.95;
+  const beatsPerMinute=65;
   beat=(beat+Math.min(50,t-previous)*beatsPerMinute/60000)%1;previous=t;
   ctx.clearRect(0,0,480,92);
   const firstPulse=Math.max(0,1-Math.abs(beat-.32)/.075);
@@ -346,54 +229,22 @@ function startNight(){
   requestAnimationFrame(ecg);
  }
  requestAnimationFrame(ecg);
- function nightScore(){return Math.max(0,100-(errors?.length||0)*5)}
  function fault(type,question,selected,correct){
-  errors.push({time:format(clock),type,question,selected,correct});bad.add(index);
- }
- function expire(){
-  if(!deadline)return;
-  deadline=0;fault('あいさつ忘れ','入店音あり','2秒以内に押さなかった','2秒以内に「いらっしゃいませ」を押す');schedule();
- }
- function schedule(){
-  clearTimeout(alarm);
-  if(!notebook.hidden||deadline||root.classList.contains('stock')||!['scan','done','receipt'].includes(phase))return;
-  alarm=setTimeout(()=>{
-   if(document.hidden||audio?.state!=='running'){schedule();return}
-   sound(988,0,.75,.16);sound(784,.22,1,.14);
-   deadline=performance.now()+2000;expiry=setTimeout(expire,2000);
-  },1400+Math.random()*6800);
+  guestErrors.push({time:format(clock),type,question,selected,correct});
  }
  let clerk=Voices.player();
- function callOut(text){
-  Voices.say(current.calls[text==='いらっしゃいませ！'?0:1],true);
- }
- function welcome(){
-  callOut('いらっしゃいませ！');
-  if(deadline&&performance.now()>=deadline)expire();
-  if(!deadline){fault('あいさつのタイミングミス','入店音なし','「いらっしゃいませ」を押した','押さない');return}
-  clearTimeout(expiry);deadline=0;schedule();
- }
  function fixed(){
   const scan=phase==='scan';
-  const entries=[[greet,welcome],[pay,scan&&!ovenItem&&current.items.every(x=>x.read)?checkout:null,'pay']];
-  if(scan&&current.kind==='ticket')entries.push([pair('発券','發券'),current.issued?null:issueTicket]);
-  entries.push([next,phase==='done'?finishGuest:null]);
+  const entries=[];
+  if(scan&&ticketFormScanned())entries.push([pair('発券','出票'),current.ticketPrinted?null:issueTicket]);
+  entries.push([pay,scan&&!ovenItem&&current.items.every(x=>x.read)?checkout:null,'pay']);
+  if(!scan)entries.push([next,['receipt','done'].includes(phase)?finishGuest:null]);
   pad(entries);
   syncStock();
  }
  function stage(name,minutes){
-  phase=name;tick(minutes);clearTimeout(alarm);
+  phase=name;tick(minutes);
   syncStock();
- }
- function afterBell(fn){
-  if(!deadline){fn();return}
-  const wait=()=>{if(!deadline)fn();else setTimeout(wait,35)};
-  wait();
- }
- function lockAction(fn){
-  if(current.waiting)return;
-  current.waiting=true;clearTimeout(alarm);
-  afterBell(()=>{current.waiting=false;clearTimeout(alarm);fn()});
  }
  function ask(prompt,answers,right,then,type='返答ミス',staff=false){
   message(prompt,staff);
@@ -410,25 +261,46 @@ function startNight(){
   const bagClass=x.wrap==='透明塑膠袋'?'sack clearBag':'sack';
   return '<span class="baggedFood">'+art+'<span class="'+bagClass+'" aria-hidden="true"></span></span>';
  }
- function addItem(x,arrivalIndex=null){
-  const node=document.createElement('div');
+ function placeItem(x,arrivalIndex){
+  const node=document.createElement(x.shelfProduct?'button':'div');
+  if(x.shelfProduct){
+   node.type='button';
+   node.tabIndex=inStock()?0:-1;
+  }
   node.className='goods'+(productImage(x.name)?.group==='itemL'?' large':'');
   node.innerHTML=itemArt(x);node.setAttribute('aria-label',x.wrap?chinese(x.name)+'，'+x.wrap:chinese(x.name));
-  if(arrivalIndex!==null){
+  if(arrivalIndex!=null){
    node.classList.add('goods-arriving');node.style.setProperty('--goods-delay',arrivalIndex*65+'ms');
   }
-  desk.append(node);x.node=node;current.items.push(x);
+  desk.append(node);
+  return node;
+ }
+ function addItem(x,arrivalIndex=null){
+  const node=placeItem(x,arrivalIndex);
+  x.node=node;current.items.push(x);
   if(x.name.endsWith('番')||x.heated){
-   const tag=document.createElement('em');tag.textContent=x.heated?'♨':x.name;node.append(tag);
+   const tag=document.createElement('em'),text=x.heated?'♨':x.name;
+   setText(tag,text,chinese(text));node.append(tag);
   }
-  movable(node,()=>!current.waiting&&dragId===null&&['scan','change','receipt','done'].includes(phase),target=>{
-   if(target===bin){
-    node.remove();
-    current.items.splice(current.items.indexOf(x),1);
-    if(x.name==='レジ袋')current.tookBag=false;
-    if(phase==='scan')fixed();
-   }else if(target===oven&&phase==='scan'&&!x.heated&&!ovenItem)heatItem(x);
-  });
+  movable(node,()=>dragId===null&&phase==='scan',target=>{
+   if(target===oven&&phase==='scan'&&!x.heated&&!ovenItem)heatItem(x);
+  },x.shelfProduct?()=>returnToShelf(x):null);
+ }
+ function removeCounterItem(x){
+  x.node.remove();
+  current.items.splice(current.items.indexOf(x),1);
+  if(x.name==='レジ袋')current.tookBag=false;
+  fixed();
+ }
+ function returnToShelf(x){
+  if(!inStock()||!x.node.isConnected)return;
+  if(shelfView(x.shelfProduct.cabinet)!==stockView){
+   const {jp,cn}=shelfNames[x.shelfProduct.cabinet];
+   setStockFeedback(jp+'に戻してください。','請放回'+cn+'。');
+   return;
+  }
+  setStockFeedback();
+  removeCounterItem(x);
  }
  function wire(){
   const a=root.getBoundingClientRect(),b=reader.getBoundingClientRect(),d=get('.dock').getBoundingClientRect();
@@ -457,69 +329,151 @@ function startNight(){
   }
  };
  for(const event of ['pointerup','pointercancel','lostpointercapture'])reader.addEventListener(event,home);
- addEventListener('blur',()=>{home();language(false)});addEventListener('resize',wire);
+ addEventListener('blur',home);addEventListener('resize',wire);
  const takeBag=get('#takeBag');
  root.insertAdjacentHTML('beforeend',`
   <section class="stockRoom" inert>
-   <h3>たばこ</h3><div class="rack cigarettes"></div>
-   <h3>ホットスナック</h3><div class="rack warm"></div>
+   <nav class="stockTabs" aria-label="売り場">
+    <button type="button" data-stock-tab="main" data-cn="一般商品・熟食">商品・ホットスナック</button>
+    <button type="button" data-stock-tab="cold" data-cn="冷藏櫃">冷蔵棚</button>
+   </nav>
+   <div class="stockShelves" data-stock-view="main">
+    <section class="stockShelf"><h3 data-cn="一般商品">一般商品</h3><div class="rack" data-shelf="regular" data-cabinet="regular"></div></section>
+    <section class="stockShelf"><h3 data-cn="熟食">ホットスナック</h3><div class="rack" data-shelf="warm" data-cabinet="warm"></div></section>
+   </div>
+   <div class="stockShelves" data-stock-view="cold" hidden>
+    <section class="stockShelf"><h3 data-cn="冷藏食品">冷蔵食品</h3><div class="rack" data-shelf="coldMeals" data-cabinet="cold"></div></section>
+    <section class="stockShelf"><h3 data-cn="飲料・甜點">飲み物・デザート</h3><div class="rack" data-shelf="coldDrinks" data-cabinet="cold"></div></section>
+   </div>
+   <div id="stockFeedback" role="status" hidden></div>
   </section>
   <section class="tools" inert>
-   <button id="notebookKey" type="button" aria-label="ノート" aria-haspopup="dialog" aria-expanded="false"></button>
+   <button id="notebookKey" type="button" aria-label="勤務ルール" aria-haspopup="dialog" aria-expanded="false"></button>
    <div class="wraps">
-    <button data-wrap="小牛皮紙袋"><i class="sack"></i><span>紙袋</span></button>
-    <button data-wrap="透明塑膠袋"><i class="sack clearBag"></i><span>中華まん<br>用袋</span></button>
+    <button data-wrap="小牛皮紙袋"><i class="sack"></i><span data-cn="紙袋">紙袋</span></button>
+    <button data-wrap="透明塑膠袋"><i class="sack clearBag"></i><span data-cn="包子袋">中華まん用袋</span></button>
    </div>
    <button id="oven" class="appliance"><span id="window" class="applianceWindow"></span><span id="ovenText">電子レンジ</span></button>
   </section>`);
- const bin=get('#bin'),oven=get('#oven'),room=get('.stockRoom'),tools=get('.tools'),station=get('.station');
+ const oven=get('#oven'),room=get('.stockRoom'),tools=get('.tools'),station=get('.station');
  const notebookKey=get('#notebookKey');notebookKey.onclick=openNotebook;
  oven.before(takeBag);
  const arrow=document.createElement('button');arrow.id='switchSide';arrow.textContent='→';
  arrow.setAttribute('aria-label','売り場へ');desk.append(arrow);arrow.hidden=true;
- let numbers=[],wrap=null,ovenItem=null,heatingTimer,heatUntil=0,activeMove=null;
+ const stock=new Map(),racks=[...room.querySelectorAll('.rack')],stockTabs=room.querySelectorAll('[data-stock-tab]');
+ const shelfNames={regular:pair('商品棚','一般商品櫃'),warm:pair('ホット棚','熟食櫃'),cold:pair('冷蔵棚','冷藏櫃')};
+ const shelfView=cabinet=>cabinet==='cold'?'cold':'main';
+ let stockView='main';
+ let wrap=null,ovenItem=null,heatingTimer,heatUntil=0,activeMove=null;
  const inStock=()=>root.classList.contains('stock');
- function numberReading(n){return Scripts.kana(n).slice(0,-2)}
  function side(on){
-  home();unpoint();clearTimeout(alarm);
+  home();
+  setStockFeedback();
   root.classList.toggle('stock',on);if(!on)setTimeout(wire,340);
   room.inert=tools.inert=!on;station.inert=on;
   arrow.textContent=on?'←':'→';arrow.setAttribute('aria-label',on?'レジに戻る':'売り場へ');
-  if(!on){wire();schedule()}
+  syncStock();
+  if(!on)wire();
  }
  arrow.onclick=()=>{
-  if(!canSwitch()||current.waiting||activeMove||dragId!==null)return;
-  lockAction(()=>side(!inStock()));
+  if(!canSwitch()||activeMove||dragId!==null)return;
+  side(!inStock());
  };
  station.addEventListener('transitionend',wire);
- function canSwitch(){return ['reply','scan','change','receipt','done'].includes(phase)}
+ function canSwitch(){return ['story','reply','scan','change','receipt','done'].includes(phase)}
  function syncStock(){
   const scan=phase==='scan';
   arrow.hidden=!canSwitch();
-  takeBag.disabled=!scan||current?.tookBag;
-  for(const b of tools.querySelectorAll('[data-wrap]'))b.disabled=!scan;
-  for(const b of tools.querySelectorAll('[data-wrap]'))b.setAttribute('aria-pressed',String(b.dataset.wrap===wrap?.name));
-  for(const b of room.querySelectorAll('button'))b.disabled=!scan||current.items.length>=5||(!wrap&&b.closest('.warm')!==null);
+  takeBag.disabled=!scan||ovenItem?.name==='レジ袋';
+  takeBag.setAttribute('aria-pressed',String(scan&&!!current.tookBag));
+  for(const b of tools.querySelectorAll('[data-wrap]')){
+   b.disabled=!scan;
+   b.setAttribute('aria-pressed',String(b.dataset.wrap===wrap?.name));
+  }
+  for(const product of stock.values())product.button.disabled=!scan;
+  for(const x of current?.items??[])if(x.shelfProduct)x.node.tabIndex=scan&&inStock()?0:-1;
+ }
+ function setStockFeedback(jp='',translation=''){
+  const feedback=get('#stockFeedback');
+  feedback.hidden=!jp;
+  setText(feedback,jp,translation);
+ }
+ function showStockView(view){
+  stockView=view;
+  for(const button of stockTabs)button.setAttribute('aria-pressed',String(button.dataset.stockTab===view));
+  for(const shelves of room.querySelectorAll('[data-stock-view]'))shelves.hidden=shelves.dataset.stockView!==view;
+  setStockFeedback();
+ }
+ for(const button of stockTabs)button.onclick=()=>showStockView(button.dataset.stockTab);
+ function takeShelfProduct(product){
+  if(!inStock()||phase!=='scan'||activeMove||dragId!==null||current.items.length>=5)return;
+  if(product.cabinet==='warm'&&!wrap){
+   setStockFeedback('先に袋を選んでください。','請先選擇熟食袋。');
+   return;
+  }
+  const x=item(product.name,product.price);
+  x.shelfProduct=product;
+  x.purchase=counterPurchases().find(purchase=>purchase.stocked&&purchase.name===product.name&&
+   !current.items.some(other=>other.purchase===purchase));
+  if(product.cabinet==='warm'){x.wrap=wrap.name;selectWrap(null)}
+  setStockFeedback();addItem(x);fixed();
  }
  function setupStock(){
   clearInterval(heatingTimer);ovenItem=null;selectWrap(null);
-  const required=guests.filter(c=>c.kind==='cig').map(c=>parseInt(c.wanted));
-  numbers=shuf([...new Set([...required,...shuf(Array.from({length:100},(_,i)=>i+1))])].slice(0,12));
-  const tobacco=get('.cigarettes'),hot=get('.warm');
-  tobacco.replaceChildren();hot.replaceChildren();
-  function stockButton(rack,name,title,price){
-   const b=document.createElement('button');
-   b.innerHTML=productArt(name)+'<b>'+esc(title)+'</b>';
-   b.setAttribute('aria-label',chinese(name));rack.append(b);
-   b.onclick=()=>{
-    if(!inStock()||phase!=='scan'||activeMove||current.waiting||(rack===hot&&!wrap)||current.items.length>=5)return;
-    const x=item(name,price);x.fromShelf=true;
-    if(rack===hot){x.wrap=wrap.name;selectWrap(null)}
-    addItem(x);fixed();
-   };
+  oven.classList.remove('busy','ready');get('#window').replaceChildren();
+  setText(get('#ovenText'),'電子レンジ','微波爐');
+  showStockView('main');
+  stock.clear();
+  const rows={
+   regular:['ポテトチップス','メロンパン','ベーグル','即席麺','ガム','絆創膏','カイロ','ノート','たばこ'],
+   warm:['唐揚げ','竜田揚げ','コロッケ','フランク','肉まん','あんまん'],
+   coldMeals:['弁当','パスタ','グラタン','おにぎり','サンドイッチ'],
+   coldDrinks:['緑茶','飲料水','プリン','アイスキャンディー']
+  };
+  for(const rack of racks){
+   const names=rows[rack.dataset.shelf];
+   rack.replaceChildren();
+   for(const name of names){
+    const button=document.createElement('button');
+    button.type='button';button.className='stockProduct';
+    button.dataset.size=productImage(name)?.group||'item';
+    button.innerHTML=productArt(name)+'<b></b>';
+    setText(button.querySelector('b'),name,chinese(name));
+    const product={name,price:Scripts.orderProducts.get(name),cabinet:rack.dataset.cabinet,button};
+    stock.set(name,product);
+    button.onclick=()=>takeShelfProduct(product);
+    rack.append(button);
+   }
   }
-  numbers.forEach((n,i)=>stockButton(tobacco,n+'番',n+'番',Scripts.cigPrice(n)));
-  HOT.forEach(([name,price])=>stockButton(hot,name,name,price));
+  for(const purchase of counterPurchases()){
+   if(purchase.slot!=null)purchase.stocked=true;
+   delete purchase.slot;
+  }
+  persistStory();syncStock();renderCounterPurchases();
+ }
+ function renderCounterPurchases(){
+  desk.querySelectorAll('.pendingStock').forEach(node=>node.remove());
+  for(const purchase of counterPurchases()){
+   if(purchase.stocked)continue;
+   const node=placeItem(purchase);
+   node.classList.add('pendingStock');
+   const label=document.createElement('em');
+   setText(label,'未陳列','待上架');node.append(label);
+   movable(node,()=>inStock()&&canSwitch()&&dragId===null,target=>{
+    if(!target?.classList.contains('rack'))return;
+    const product=stock.get(purchase.name);
+    if(!product)return;
+    if(product.cabinet!==target.dataset.cabinet){
+     const {jp,cn}=shelfNames[product.cabinet];
+     setStockFeedback(jp+'に置いてください。','請放到'+cn+'。');
+     return;
+    }
+    purchase.stocked=true;
+    const inventory=purchaseState().inventory??={};
+    inventory[product.name]=(inventory[product.name]||0)+1;
+    persistStory();node.remove();setStockFeedback();
+   });
+  }
  }
  function selectWrap(name){
   wrap?.node.remove();
@@ -532,59 +486,81 @@ function startNight(){
   sack.className='sack looseSack'+(name==='透明塑膠袋'?' clearBag':'');
   node.append(sack);desk.append(node);
   wrap={name,node};
-  movable(node,()=>!current.waiting&&dragId===null,target=>{
-   if(target===bin){selectWrap(null);syncStock()}
-  });
  }
  for(const b of tools.querySelectorAll('[data-wrap]'))b.onclick=()=>{
-  if(phase!=='scan'||current.waiting||activeMove)return;
+  if(phase!=='scan'||activeMove)return;
   selectWrap(wrap?.name===b.dataset.wrap?null:b.dataset.wrap);syncStock();
  };
  takeBag.onclick=()=>{
-  if(!inStock()||phase!=='scan'||current.tookBag)return;
+  if(!inStock()||phase!=='scan'||activeMove||takeBag.disabled)return;
+  if(current.tookBag){
+   removeCounterItem(current.items.find(x=>x.name==='レジ袋'));
+   return;
+  }
   current.tookBag=true;addItem(item('レジ袋',3));fixed();
  };
  function feed(){sound(235,0,.16,.04)}
+ function isTicketForm(item){return item.name.startsWith('申込用紙')}
+ function ticketFormScanned(){
+  return current.kind==='ticket'&&current.items.some(x=>x.read&&isTicketForm(x));
+ }
  function issueTicket(){
-  if(current.waiting||current.issued||current.kind!=='ticket'||phase!=='scan')return;
-  current.issued=true;feed();
-  const ticket=document.createElement('div');ticket.className='goods large';ticket.innerHTML=productArt('チケット');
-  desk.append(ticket);
-  movable(ticket,()=>!current.waiting&&dragId===null,target=>{
-   if(target!==bin)return;
-   ticket.remove();current.issued=false;
-   if(phase==='scan')fixed();
-  });
+  if(phase!=='scan'||activeMove||current.ticketPrinted||!ticketFormScanned())return;
+  current.ticketPrinted=true;
+  printSlip('チケット','scan',()=>{current.gaveTicket=true;fixed()});
   fixed();
  }
- function movable(node,allowed,drop){
+ function printSlip(name,deliveryPhase,onDelivered){
+  feed();
+  const stub=document.createElement('div');stub.className='stub';stub.innerHTML=productArt(name);
+  get('#paperKey').append(stub);
+  movable(stub,()=>phase===deliveryPhase,target=>{
+   if(target!==desk)return;
+   stub.className='goods';desk.append(stub);
+   onDelivered();
+  });
+ }
+ function movable(node,allowed,drop,tap){
+  if(tap)node.addEventListener('click',e=>{
+   if(!e.detail&&!activeMove&&allowed())tap();
+  });
   node.addEventListener('pointerdown',e=>{
    if(e.button!==0||activeMove||!allowed())return;
    e.preventDefault();node.setPointerCapture(e.pointerId);
    const rect=node.getBoundingClientRect(),base=root.getBoundingClientRect();
-   const ghost=(node===oven?get('#window'):node).cloneNode(true);ghost.removeAttribute('id');
-   ghost.className='moving';ghost.style.width=rect.width+'px';ghost.style.height=rect.height+'px';
-   root.append(ghost);node.style.visibility='hidden';root.classList.add('dragging');
+   const offsetX=tap?e.clientX-rect.left:rect.width/2,offsetY=tap?e.clientY-rect.top:rect.height/2;
+   let ghost;
    function move(ev){
     if(ev.pointerId!==e.pointerId)return;
-    ghost.style.left=ev.clientX-base.left-rect.width/2+'px';
-    ghost.style.top=ev.clientY-base.top-rect.height/2+'px';
+    if(!ghost){
+     if(tap&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<6)return;
+     ghost=(node===oven?get('#window'):node).cloneNode(true);ghost.removeAttribute('id');
+     ghost.className='moving';
+     ghost.setAttribute('aria-hidden','true');ghost.tabIndex=-1;
+     ghost.style.width=rect.width+'px';ghost.style.height=rect.height+'px';
+     root.append(ghost);node.style.visibility='hidden';root.classList.add('dragging');
+    }
+    ghost.style.left=ev.clientX-base.left-offsetX+'px';
+    ghost.style.top=ev.clientY-base.top-offsetY+'px';
    }
-   function finish(ev){
+   function finish(ev={type:'pointercancel'}){
     if(ev.pointerId!=null&&ev.pointerId!==e.pointerId)return;
+    if(ev.type==='pointerup')move(ev);
     node.removeEventListener('pointermove',move);
     for(const type of ['pointerup','pointercancel','lostpointercapture'])node.removeEventListener(type,finish);
     window.removeEventListener('blur',finish);activeMove=null;
-    ghost.remove();node.style.visibility='';root.classList.remove('dragging');
+    ghost?.remove();node.style.visibility='';root.classList.remove('dragging');
     if(ev.type!=='pointerup')return;
-    const targets=inStock()?[desk,oven,root]:[bin,desk,root];
+    if(!ghost){tap?.();return}
+    const visibleRacks=racks.filter(rack=>shelfView(rack.dataset.cabinet)===stockView);
+    const targets=inStock()?[desk,oven,...visibleRacks,root]:[desk,root];
     const target=targets.find(el=>{
      const r=el.getBoundingClientRect();
      return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;
     });
     drop(target);
    }
-   activeMove=node;move(e);node.addEventListener('pointermove',move);
+   activeMove=finish;move(e);node.addEventListener('pointermove',move);
    for(const type of ['pointerup','pointercancel','lostpointercapture'])node.addEventListener(type,finish);
    window.addEventListener('blur',finish);
   });
@@ -594,20 +570,21 @@ function startNight(){
   ovenItem=x;x.node.hidden=true;oven.classList.add('busy');
   get('#window').innerHTML=itemArt(x);
   heatUntil=performance.now()+3000;
-  get('#ovenText').textContent='0:03';fixed();
+  setText(get('#ovenText'),'0:03');fixed();
   heatingTimer=setInterval(updateHeating,100);
  }
  function updateHeating(){
   const left=Math.ceil((heatUntil-performance.now())/1000);
-  if(left>0){get('#ovenText').textContent='0:0'+left;return}
+  if(left>0){setText(get('#ovenText'),'0:0'+left);return}
   clearInterval(heatingTimer);oven.classList.remove('busy');oven.classList.add('ready');
-  get('#ovenText').textContent='できあがり';sound(990,0,.38,.06);
+  setText(get('#ovenText'),'できあがり','加熱完成');sound(990,0,.38,.06);
  }
  function retrieve(){
   if(!ovenItem||!oven.classList.contains('ready'))return;
   const x=ovenItem;ovenItem=null;x.heated=true;x.node.hidden=false;
   const mark=document.createElement('em');mark.textContent='♨';x.node.append(mark);
-  oven.classList.remove('ready');get('#window').replaceChildren();get('#ovenText').textContent='電子レンジ';
+  oven.classList.remove('ready');get('#window').replaceChildren();
+  setText(get('#ovenText'),'電子レンジ','微波爐');
   fixed();
  }
  oven.onclick=e=>{if(!e.detail)retrieve()};
@@ -617,70 +594,87 @@ function startNight(){
  function checkOrder(){
   const c=current;
   if(c.bag!==!!c.tookBag)fault(c.bag?'レジ袋の渡し忘れ':'レジ袋の渡し間違い',c.bagLine.jp,c.tookBag?'レジ袋を渡した':'レジ袋を取らなかった',c.bag?'レジ袋を取ってスキャンする':'レジ袋は不要');
-  if((c.kind==='ticket')!==!!c.issued)fault(c.issued?'発券ミス':'未発券',c.prompt.jp,c.issued?'発券済み':'未発券',c.kind==='ticket'?'「発券」を押す':'発券しない');
-  for(const x of c.order){
-   if(!c.items.includes(x))fault('商品のスキャン漏れ',c.prompt.jp,x.name+'を捨てた','スキャンして会計する');
+  if(c.kind==='ticket'&&!c.gaveTicket){
+   fault(c.ticketPrinted?'チケットの渡し忘れ':'未発券',c.prompt.jp,
+    c.ticketPrinted?'印刷したチケットを渡さなかった':'発券しなかった','申込用紙を読み取り、発券したチケットを渡す');
   }
-  const selected=c.items.filter(x=>x.fromShelf);
-  let matched=false;
-  for(const x of selected){
-   if(x.name===c.wanted&&!matched)matched=true;
-   else fault('商品の間違い',c.prompt.jp,x.name,c.wanted&&!matched?c.wanted:'他の商品を追加しない');
+  const expected=new Map();
+  for(const x of c.order){
+   if(stock.has(x.name))expected.set(x.name,(expected.get(x.name)??0)+1);
+   else if(!c.items.includes(x))fault('商品のスキャン漏れ',c.prompt.jp,x.name+'をスキャンしなかった','スキャンして会計する');
+  }
+  if(c.wanted)expected.set(c.wanted,(expected.get(c.wanted)??0)+1);
+  for(const x of c.items.filter(x=>x.shelfProduct)){
+   const count=expected.get(x.name)??0;
+   if(count)expected.set(x.name,count-1);
+   else fault('商品の間違い',c.prompt.jp,x.name,'注文された商品だけを取る');
    if(x.wrap){
     const correct=['肉まん','あんまん'].includes(x.name)?'透明塑膠袋':'小牛皮紙袋';
     if(x.wrap!==correct)fault('包装ミス',x.name+'にはどの袋を使いますか？',bagName(x.wrap),bagName(correct));
    }
   }
-  if(c.wanted&&!selected.length)fault('商品の渡し忘れ',c.prompt.jp,'商品を取らなかった',c.wanted);
+  for(const [name,count] of expected){
+   if(count)fault('商品の渡し忘れ',c.prompt.jp,name+'が'+count+'点足りない',name+'を取る');
+  }
   const heated=c.items.filter(x=>x.heated).map(x=>x.name);
-  const wanted=c.kind==='heat'?[c.order[0].name]:[];
+  const wanted=c.heatName?[c.heatName]:[];
   if(heated.join()!==wanted.join())fault('温めミス',c.prompt.jp,heated.join('、')||'温めない',wanted.join('、')||'温めない');
  }
  function checkout(){
   if(phase!=='scan'||activeMove||ovenItem||!current.items.every(x=>x.read))return;
-  lockAction(()=>{
-   home();
-   checkOrder();
-   stage('change',40);
-   const sum=current.items.reduce((a,x)=>a+x.price,0);
-   // Honor what was scanned even if it differs from the customer's order.
-   const bill=sum===current.bill.sum?current.bill:Scripts.makeBill(sum,clerk);
-   ask(bill.total,bill.answers,0,receipt,'お釣りの間違い',true);
-  });
+  home();
+  checkOrder();
+  get('#paperKey .stub')?.remove();
+  for(const x of current.items){
+   if(x.purchase){
+    const player=purchaseState(),purchases=counterPurchases();
+    const index=purchases.indexOf(x.purchase);
+    if(index>=0)purchases.splice(index,1);
+    if(player.inventory?.[x.name]>0)player.inventory[x.name]--;
+   }
+  }
+  persistStory();
+  stage('change',40);
+  const sum=current.items.reduce((a,x)=>a+x.price,0);
+  const sales=current.items.filter(x=>!isTicketForm(x)).reduce((a,x)=>a+x.price,0);
+  const bill=sum===current.bill.sum?current.bill:Scripts.makeBill(sum);
+  ask(bill.total,bill.answers,0,()=>{setTurnover(turnover+sales);receipt()},'お釣りの間違い',true);
  }
  function receipt(){
-  stage('receipt',52);message(current.receiptLine);fixed();schedule();feed();
-  const stub=document.createElement('div');stub.className='stub';stub.innerHTML=productArt('レシート');
-  get('#paperKey').append(stub);
-  movable(stub,()=>!current.waiting,target=>{
-   if(phase==='done'){
-    if(target===bin){stub.remove();current.gaveReceipt=false}
-    return;
-   }
-   if(phase!=='receipt'||!target)return;
-   current.gaveReceipt=target!==bin;
-   if(current.gaveReceipt){stub.className='goods';desk.append(stub)}
-   else stub.remove();
+  stage('receipt',52);message(current.receiptLine);fixed();
+  printSlip('レシート','receipt',()=>{
+   current.gaveReceipt=true;
    message(null);phase='done';fixed();
   });
  }
  function finishGuest(){
-  if(activeMove)return;
-  lockAction(()=>{
-   if(current.gaveReceipt!==current.receipt){
-    fault(current.gaveReceipt?'レシートの渡し間違い':'レシートの渡し忘れ',current.receiptLine.jp,
-     current.gaveReceipt?'カウンターに置く':'ゴミ箱に捨てる',current.receipt?'カウンターに置く':'ゴミ箱に捨てる');
-   }
-   const record=memory(current.person.id);
-   record.streak=bad.has(index)?0:record.streak+1;persistStory();
-   stage('leaving',59);pad([]);
-   leaveGuest();
-  });
+  if(!['receipt','done'].includes(phase)||activeMove)return;
+  const gaveReceipt=!!current.gaveReceipt;
+  if(gaveReceipt!==current.receipt){
+   fault(gaveReceipt?'レシートの渡し間違い':'レシートの渡し忘れ',current.receiptLine.jp,
+    gaveReceipt?'カウンターに置く':'渡さずに次のお客様へ',current.receipt?'カウンターに置く':'渡さずに次のお客様へ');
+  }
+  sendOffGuest();
+ }
+ function sendOffGuest(){
+  message(null);
+  const record=memory(current.person.id);
+  record.streak=guestErrors.length?0:record.streak+1;persistStory();
+  stage('leaving',59);pad([]);
+  leaveGuest();
  }
  async function leaveGuest(){
   const actor=get('.guest');
-  const goods=[...desk.querySelectorAll('.goods')];
+  const goods=[...desk.querySelectorAll('.goods:not(.pendingStock)')];
   const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const unusedReceipt=get('#paperKey .stub');
+  if(unusedReceipt){
+   if(animate)await unusedReceipt.animate([
+    {transform:'translate(-50%,0)',opacity:1},
+    {transform:'translate(-50%,130%) rotate(12deg)',opacity:0}
+   ],{duration:350,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
+   unusedReceipt.remove();
+  }
   if(animate){
    const exits=goods.map(node=>node.animate([
     {transform:'translateY(0)',opacity:1},
@@ -690,11 +684,12 @@ function startNight(){
   }
   for(const node of goods)node.remove();
   await walkGuest(actor,true);
-  callOut('次の方！');
-  if(++index===guests.length)settle();else arrive();
+  if(guestErrors.length)return settle();
+  if(++index===guests.length)return settle();
+  Voices.say(current.calls[1],true);arrive();
  }
  function beginScan(){
-  stage('scan',20);message(null);fixed();schedule();
+  stage('scan',20);message(null);fixed();
  }
  function drawReplies(c,bank){
   const category=Voices.sets.guest.find(([id])=>id===c.kind)?.[1];
@@ -710,40 +705,92 @@ function startNight(){
   c.right=0;
  }
  const storageKey='parttime.story.v1';
+ const query=new URLSearchParams(location.search);
+ const firstGuest=Voices.local?query.get('firstGuest'):null;
+ const newStoryRecord=()=>({meet:0,streak:0,done:[],next:'',answers:{}});
+ const testStory=firstGuest&&query.has('storyTest')?newStoryRecord():null;
  let storyState;
  try{storyState=JSON.parse(localStorage.getItem(storageKey))}catch{}
  storyState??={day:1,people:{}};
+ const purchaseState=()=>testStory||storyState;
+ const counterPurchases=()=>purchaseState().counterPurchases??=[];
  function persistStory(){try{localStorage.setItem(storageKey,JSON.stringify(storyState))}catch{}}
  function memory(id){
-  return storyState.people['id:'+id]??={meet:0,streak:0,like:0,done:[],next:'',answers:{}};
+  if(testStory&&id===firstGuest)return testStory;
+  return storyState.people['id:'+id]??=newStoryRecord();
  }
  function meetGuest(){
   const p=current.person,record=memory(p.id),story=p.story;
   record.meet++;record.lastDay=storyState.day;persistStory();
-  if(!story?.enabled)return takeOrder();
+  if(!story?.scenes?.length)return takeOrder();
   const scenes=story.scenes;
-  const targets=new Set(scenes.flatMap(s=>s.answers.map(a=>a.next)).filter(Boolean));
-  const eligible=s=>s.rules.every(r=>{
-   if(r.type==='seen')return memory(r.value).meet>0;
-   if(r.type==='after')return record.done.includes(r.value);
-   const value={meet:record.meet,day:storyState.day,hour:Math.floor(clock/60),like:record.like,streak:record.streak}[r.type];
-   return r.op==='='?value===+r.value:r.op==='<='?value<=+r.value:value>=+r.value;
-  });
-  if(!scenes.some(s=>s.id===record.next))record.next='';
-  const scene=scenes.find(s=>s.jp&&!record.done.includes(s.id)&&(record.next?s.id===record.next:!targets.has(s.id))&&eligible(s));
-  if(!scene||Math.random()*100>=scene.chance)return takeOrder();
-  stage('story',0);
-  const finish=answer=>{
-   Voices.stop();
-   record.done.push(scene.id);
-   record.next=answer?.next||'';
-   if(answer){record.like+=Number(answer.like)||0;record.answers[scene.id]=answer.jp}
-   persistStory();takeOrder();
+  const targets=new Set(scenes.flatMap(s=>(s.answers||[]).map(a=>a.next)).filter(Boolean));
+  const eligible=scene=>{
+   const {meet,streak,hour}=Scripts.storyConditions(scene);
+   return (meet==null||record.meet>=meet)&&
+    (streak==null||record.streak>=streak)&&
+    (hour==null||Math.floor(clock/60)===hour);
   };
-  const prompt=pair(scene.jp,scene.cn||scene.jp);
-  prompt.voice={...Voices.normalize(p.voice),owner:'guest:'+p.id,text:scene.jp};
-  message(prompt,false,scene.answers.length?null:()=>finish(null));
-  pad(scene.answers.map(a=>[pair(a.jp,a.cn||a.jp),()=>finish(a),'choice']));
+  const canPlay=s=>s.jp&&!record.done.includes(s.id);
+  const pending=scenes.find(s=>s.id===record.next&&canPlay(s));
+  if(!pending)record.next='';
+  const testScene=record===testStory&&scenes.find(s=>s.id===query.get('firstScene')&&canPlay(s));
+  const scene=testScene||scenes.find(s=>canPlay(s)&&(pending?s===pending:!targets.has(s.id))&&eligible(s));
+  if(!scene)return takeOrder();
+  stage('story',0);
+  const guest=current;
+  function storyLine(jp,cn=jp){
+   const prompt=pair(jp,cn);
+   prompt.voice={...Voices.normalize(p.voice),owner:'guest:'+p.id,text:jp};
+   return prompt;
+  }
+  function playScene(currentScene,incomingProduct){
+   const products=Scripts.sceneProducts(currentScene).flatMap(({name,qty})=>Array.from({length:qty},()=>({name})));
+   if(Scripts.storyProducts.has(incomingProduct))products.push({name:incomingProduct});
+   const offer=products.length>0;
+   const prices=new Map();
+   for(const {name} of products){
+    if(prices.has(name))continue;
+    const original=Scripts.storyProducts.get(name);
+    const min=Math.ceil(original*0.90),max=Math.floor(original*0.95);
+    prices.set(name,min+Math.floor(Math.random()*(max-min+1)));
+   }
+   const price=products.reduce((total,{name})=>total+prices.get(name),0);
+   const props=products.map((product,i)=>{
+    const prop=placeItem(product,i);
+    prop.classList.add('storyGoods');
+    const action=document.createElement('em');
+    const unitPrice=prices.get(product.name);
+    setText(action,unitPrice+'円',unitPrice+' 日圓');
+    prop.append(action);
+    return prop;
+   });
+   const finish=answer=>{
+    if(guest!==current||phase!=='story'||!canPlay(currentScene))return;
+    Voices.stop();
+    for(const prop of props)prop.remove();
+    if(offer&&answer.buy){
+     const player=purchaseState();
+     for(const {name} of products)counterPurchases().push({id:crypto.randomUUID(),name});
+     player.purchaseTotal=(player.purchaseTotal??0)+price;
+     setTurnover(turnover-price);
+     renderCounterPurchases();
+    }
+    record.done.push(currentScene.id);
+    record.next='';
+    if(answer)record.answers[currentScene.id]=answer.jp;
+    const next=scenes.find(s=>s.id===answer?.next&&canPlay(s));
+    persistStory();
+    if(next)playScene(next,answer.addProduct);
+    else takeOrder();
+   };
+   const prompt=storyLine(currentScene.jp,currentScene.cn||currentScene.jp);
+   const answers=offer?Scripts.saleAnswers(currentScene.answers):
+    Scripts.storyAnswers(currentScene.answers).filter(a=>a.jp?.trim());
+   message(prompt);
+   pad(answers.map(a=>[pair(a.jp,a.cn||a.jp),()=>finish(a),'choice']));
+  }
+  playScene(scene);
  }
 
  async function walkGuest(actor,leaving){
@@ -763,57 +810,72 @@ function startNight(){
  }
  async function arrive(){
   current=guests[index];
+  guestErrors=[];
   try{localStorage.setItem(current.historyKey,current.scriptId)}catch{}
   selectWrap(null);stage('arriving',0);home();
-  desk.querySelectorAll('.goods').forEach(node=>node.remove());
+  desk.querySelectorAll('.goods:not(.pendingStock)').forEach(node=>node.remove());
   const actor=get('.guest');
   current.voiceOwner=current.prompt.voice.owner;MK.show(current,actor);
   await walkGuest(actor,false);
   stage('reply',0);
-  current.order.forEach((x,i)=>addItem(x,i));
   meetGuest();
  }
  function takeOrder(){
-  const prompt=pair(current.prompt.jp+'\n'+current.bagLine.jp,current.prompt.cn+'\n'+current.bagLine.cn);
-  prompt.parts=[current.prompt.voice,current.bagLine.voice];
-  ask(prompt,current.replies,current.right,beginScan);
+  stage('reply',0);
+  const c=current;
+  c.heatName=c.kind==='heat'?c.order[0]?.name:null;
+  c.order.filter(x=>!stock.has(x.name)).forEach((x,i)=>addItem(x,i));
+  const prompt=pair(c.prompt.jp+'\n'+c.bagLine.jp,c.prompt.cn+'\n'+c.bagLine.cn);
+  prompt.parts=[c.prompt.voice,c.bagLine.voice];
+  ask(prompt,c.replies,c.right,beginScan);
  }
  function settle(){
-  stage('over',0);message(null);language(false);clearTimeout(expiry);deadline=0;
-  const score=nightScore();
+  const failed=guestErrors.length>0;
+  const served=index;
+  stage('over',failed?clock%60:0);message(null);language(false);
+  clearInterval(heatingTimer);activeMove?.();home();pad([]);Voices.stop();
+  get('#paperKey .stub')?.remove();
   overlay.classList.add('nightResult');
-  overlay.classList.toggle('failed',score<90);
+  overlay.classList.toggle('failed',failed);
   overlay.hidden=false;
-  overlay.innerHTML=`<h2 class="verdict">${score>=90?'生存':'生存失敗'}</h2><div class="paper">
-   <p>ミスなく接客できた人数<b>${guests.length-bad.size}/${guests.length}</b></p>
-   <p>ミスの回数<b>${errors.length}</b></p><p>最終スコア<b>${score}</b></p>
-   ${score>=90?'<button id="nextNight">次の夜へ</button>':''}<button id="againNight">今夜をやり直す</button>
-   <button id="history" aria-expanded="false">ミスの詳細</button><div id="records" hidden></div></div>`;
-  const list=get('#records');
-  if(!errors.length)list.textContent='今夜はミスがありませんでした。';
-  for(const err of errors){
-   const d=document.createElement('details'),title=document.createElement('summary'),info=document.createElement('article');
-   title.textContent=err.time+'　'+err.type;
-   info.textContent='問題　'+err.question+'\nあなたの回答　'+err.selected+'\n正解　'+err.correct;
-   d.append(title,info);list.append(d);
+  overlay.innerHTML=`<h2 class="verdict">${failed?'生存失敗':'生存'}</h2><div class="paper">
+   <p>ミスなく接客できた人数<b>${served}／${guests.length}人</b></p>
+   <p>ミスの件数<b>${guestErrors.length}件</b></p>
+   <p>生き延びた時刻<b>${format(clock)}</b></p>
+   ${failed?'':'<button id="nextNight">次の夜へ</button>'}
+   <button id="againNight">今夜をやり直す</button>
+   ${failed?'<button id="history" aria-expanded="false" aria-controls="records">ミスの詳細</button><div id="records" hidden></div>':''}</div>`;
+  if(failed){
+   const records=get('#records');
+   for(const error of guestErrors){
+    const details=document.createElement('details'),title=document.createElement('summary'),info=document.createElement('article');
+    title.textContent=error.time+'　'+error.type;
+    info.textContent='問題　'+error.question+'\nあなたの回答　'+error.selected+'\n正解　'+error.correct;
+    details.append(title,info);records.append(details);
+   }
+   get('#history').onclick=e=>{
+    records.hidden=!records.hidden;
+    e.currentTarget.setAttribute('aria-expanded',String(!records.hidden));
+   };
+  }else{
+   get('#nextNight').onclick=()=>{storyState.day++;persistStory();begin()};
   }
-  get('#history').onclick=e=>{list.hidden=!list.hidden;e.currentTarget.setAttribute('aria-expanded',String(!list.hidden))};
-  if(get('#nextNight'))get('#nextNight').onclick=()=>{storyState.day++;persistStory();begin()};
   get('#againNight').onclick=begin;
  }
  async function begin(){
   if(phase==='preparing')return;
   phase='preparing';
+  setTurnover(0);
   overlay.classList.remove('nightResult','failed');
   Voices.stop();
 
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(Audio){audio??=new Audio();audio.resume()}
-  clearTimeout(alarm);clearTimeout(expiry);deadline=0;index=0;bad=new Set();errors=[];
+  index=0;
   let cast;
   try{cast=await CharacterLibrary.active()}catch(e){CharacterLibrary.fail(e);return}
   const nightName=storyState.day===1?'第一夜':'第 '+storyState.day+' 夜';
-  get('header span').textContent=nightName;get('#rulesPage h1').textContent=nightName;
+  get('header span').textContent=nightName;
   clerk=Voices.player();
   guests=[];
   Voices.clear();
@@ -822,9 +884,14 @@ function startNight(){
     s.lines?.slice(0,3).filter(x=>x?.text).length===3)})).filter(entry=>entry.options.length);
    if(!roster.length)throw Error('登場するお客様を1人以上選び、セリフを3つ保存してください。音声は任意です。');
    const last=new Map();
-   const guestsPerNight=1; // 測試結算，正式版改回 6
+   const guestsPerNight=6;
    while(guests.length<guestsPerNight){
-    for(const {person,options} of shuf(roster)){
+    const order=shuf(roster);
+    if(!guests.length&&firstGuest){
+     const first=order.findIndex(({person})=>person.id===firstGuest);
+     if(first>0)order.unshift(...order.splice(first,1));
+    }
+    for(const {person,options} of order){
      const key='night.lastScript.'+person.id;
      if(!last.has(key)){
       try{last.set(key,localStorage.getItem(key))}catch{last.set(key,null)}
@@ -841,9 +908,8 @@ function startNight(){
    const data=await (await fetch('dialogues.json',{cache:'no-store'})).json();
    for(const guest of guests)drawReplies(guest,data.玩家回話);
   }catch{ /* Keep the built-in choices when the dialogue file is unavailable. */ }
-  setupStock();overlay.hidden=true;closeBook.hidden=false;get('.notebookFooter')?.remove();
+  setupStock();overlay.hidden=true;closeBook.hidden=false;
   notebookMode(false);arrive();
  }
- get('#begin').addEventListener('click',()=>{if(phase==='start')begin()},{once:true});
- renderVocabulary();notebookMode(true);wire();
+ showRulePage(0);notebookMode(true);wire();
 }
