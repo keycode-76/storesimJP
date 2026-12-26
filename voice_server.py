@@ -146,7 +146,7 @@ def create_scenario(state,name,source=None):
 
 def roster(action,data):
     with db_lock:
-        list_scenarios=action=='/library' and (data.get('editor') or data.get('picker'))
+        list_scenarios=action=='/library' and data.get('editor')
         if not scenario_paths or list_scenarios:load_scenarios()
         scenario=data.get('scenario','')
         database=scenario_paths[scenario]

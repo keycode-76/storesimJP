@@ -285,7 +285,7 @@ function renderScenarios(){
   el('scenarioFile').textContent='characters/scenarios/'+scenarioSelect.selectedOptions[0].text+'.json';
  }
  el('exportList').textContent=filename?'匯出劇本 JSON':'匯出名單';
- el('play').href=CharacterLibrary.url('parttime1.html?portrait');
+ el('play').href=CharacterLibrary.url('parttime1.html?portrait','');
 }
 async function changeScenario(run){
  const main=copyScenario.closest('main');

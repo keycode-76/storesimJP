@@ -29,10 +29,6 @@ function startNight(){
  <section class="notebookOverlay" role="dialog" aria-labelledby="bookTitle" aria-modal="true">
   <div class="notebook" lang="ja">
    <div class="notebookBar"><h2 id="bookTitle" data-cn="工作規則">勤務ルール</h2><button id="closeBook" type="button" aria-label="閉じる" hidden>×</button></div>
-   <div class="nightScenario" hidden>
-    <label for="nightScenario" data-cn="選擇劇本">シナリオ</label>
-    <select id="nightScenario"></select>
-   </div>
    <div class="notebookPage" id="rulesPage">
     <ul data-rule-page>
      <li data-cn="按眼睛按鈕可顯示中文，再按一次就切回日文。">目のボタンを押すと中国語で表示され、もう一度押すと日本語に戻ります。</li>
@@ -68,19 +64,6 @@ function startNight(){
  let turnover=0;
  const notebook=get('.notebookOverlay'),closeBook=get('#closeBook');
  const gameHeader=eye.parentElement;
- const scenarioPicker=get('#nightScenario');
- const scenarios=CharacterLibrary.scenarios();
- if(!CharacterLibrary.filename&&scenarios.length){
-  scenarioPicker.replaceChildren(...scenarios.map(({id,name})=>new Option(name,id)));
-  scenarioPicker.value=CharacterLibrary.scenario;
-  scenarioPicker.parentElement.hidden=false;
-  scenarioPicker.onchange=()=>{
-   if(scenarioPicker.value===CharacterLibrary.scenario)return;
-   const target=new URL(CharacterLibrary.url(location.href,scenarioPicker.value));
-   target.searchParams.set('portrait','');
-   location.assign(target.href);
-  };
- }
  const rulePages=notebook.querySelectorAll('[data-rule-page]'),prevRule=get('#prevRule'),nextRule=get('#nextRule');
  let rulePage=0;
  function showRulePage(index){
@@ -1036,7 +1019,6 @@ function startNight(){
  async function begin(){
   if(phase==='preparing')return;
   phase='preparing';
-  scenarioPicker.parentElement.hidden=true;
   if(eye.parentElement===overlay)gameHeader.append(eye);
   setTurnover(0);
   overlay.classList.remove('nightResult','failed');

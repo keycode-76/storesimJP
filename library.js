@@ -83,6 +83,11 @@ window.CharacterLibrary=(()=>{
   state=selected;
   scenario=id;
  }
+ async function gameScenarios(){
+  if(!local||params.has('manual'))return [];
+  const catalog=await request('library',{editor:true},'');
+  return catalog.scenarios||[];
+ }
  async function createScenario(name,copy){
   const created=await request(copy?'copy-scenario':'new-scenario',{name});
   state=created.state;
@@ -106,7 +111,7 @@ window.CharacterLibrary=(()=>{
    return;
   }
   try{
-   if(local)await send('library',{editor,picker:!editor});
+   if(local)await send('library',{editor});
    else{
     let response=await fetch('characters/scenarios/'+encodeURIComponent('原始劇本')+'.json');
     if(!response.ok)response=await fetch('characters/roster.json');
@@ -148,7 +153,7 @@ window.CharacterLibrary=(()=>{
   get audioScenario(){return audioScenario(state)},
   exportFile:()=>JSON.stringify({...state,people:storePeople(read())},null,2),
   exportPeople:()=>JSON.stringify(storePeople(read())),
-  scenarios:()=>state?.scenarios||[],selectScenario,createScenario,player:()=>state?.player||{},
+  scenarios:()=>state?.scenarios||[],gameScenarios,selectScenario,createScenario,player:()=>state?.player||{},
   save:people=>send('people',{people:storePeople(people)}),savePlayer:player=>send('player',{player})
  };
 })();

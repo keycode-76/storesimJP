@@ -12,6 +12,13 @@
 html,body{height:100%}
 body{background:var(--page);color:#f2f2f2;font:16px/1.6 "Noto Sans TC","Noto Sans JP",system-ui,sans-serif;display:grid;place-items:center;overflow:hidden}
 #stage{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;overflow:hidden;background:#3a3a3a;container-type:size;user-select:none;touch-action:manipulation}
+#stage[hidden],#scenarioStart[hidden]{display:none}
+#scenarioStart{width:min(90vw,26rem);display:grid;gap:.9rem;padding:1.5rem;background:#18242b;border:1px solid #75828a;box-shadow:0 0 0 4px #101820}
+#scenarioStart label{font-size:1.15rem;font-weight:700}
+#scenarioStart select,#scenarioStart button{min-height:2.8rem;font:inherit}
+#scenarioStart select{width:100%;padding:.35em .6em}
+#scenarioStart button{background:#91d9bb;font-weight:700}
+#scenarioStartStatus:empty{display:none}
 .blk{position:absolute;display:grid;place-items:center;text-align:center;font-size:clamp(10px,1.8cqw,17px);color:#fff;border:2px dashed rgba(255,255,255,.55);background:rgba(0,0,0,.25);white-space:pre-line}
 #bg{inset:0;background:#4a4a4a;border:0}
 #desk{left:0;right:0;bottom:0;height:34%;background:#8c8c8c;border-width:2px 0 0;border-style:solid;border-color:#555}
@@ -132,7 +139,13 @@ button:focus-visible{outline:3px solid #fff}
 <link rel="stylesheet" href="night.css">
 </head>
 <body>
-<div id="stage">
+<form id="scenarioStart" hidden>
+ <label for="gameScenario">選擇劇本</label>
+ <select id="gameScenario" autocomplete="off"></select>
+ <button id="enterScenario" type="submit" disabled>開始遊戲</button>
+ <p id="scenarioStartStatus" role="status"></p>
+</form>
+<div id="stage" hidden>
  <div id="scene"></div><button id="translate" aria-pressed="false">翻譯</button>
 
  <aside id="request" hidden><button id="reqHandle" type="button" aria-label="お客様のご希望を確認" aria-controls="requestBody">⌄</button><div id="requestBody"><div id="requestHead"><strong><span class="tx"><span class="j">お客様のご希望</span><span class="c">客人需求</span></span></strong></div><div id="requestText" lang="ja"></div></div></aside>
@@ -632,16 +645,48 @@ uid=0;addEventListener('resize',()=>{if($('cp'))cable()});
 <script>
 const layout=matchMedia('(orientation: portrait)');
 const portrait=new URLSearchParams(location.search).has('portrait');
-CharacterLibrary.init().then(()=>{
- if(CharacterLibrary.trainingNight){startNight();return}
+function openGame(scenarioChosen=false){
+ if(scenarioChosen||CharacterLibrary.trainingNight){startNight();return}
  if(portrait||layout.matches)startNight();
- else newRound();
+ else{$('stage').hidden=false;newRound()}
  if(!portrait){
   layout.addEventListener('change',e=>{
    if(e.matches&&!document.body.classList.contains('vertical'))startNight();
   });
  }
-}).catch(CharacterLibrary.fail);
+}
+async function launchGame(){
+ const scenarios=await CharacterLibrary.gameScenarios().catch(()=>[]);
+ if(!scenarios.length){
+  await CharacterLibrary.init();
+  openGame();
+  return;
+ }
+ const form=$('scenarioStart'),picker=$('gameScenario'),enter=$('enterScenario'),status=$('scenarioStartStatus');
+ picker.replaceChildren(new Option('請選擇劇本',''),...scenarios.map(({id,name})=>new Option(name,id)));
+ picker.options[0].disabled=true;
+ picker.selectedIndex=0;
+ enter.disabled=true;
+ picker.onchange=()=>{enter.disabled=picker.selectedIndex<1};
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(enter.disabled||picker.selectedIndex<1)return;
+  picker.disabled=enter.disabled=true;
+  status.textContent='';
+  try{await CharacterLibrary.selectScenario(picker.value)}
+  catch(error){
+   status.textContent=error.message;
+   picker.disabled=enter.disabled=false;
+   return;
+  }
+  history.replaceState(history.state,'',CharacterLibrary.url(location.href));
+  form.hidden=true;
+  openGame(true);
+ };
+ form.hidden=false;
+ picker.focus();
+}
+launchGame().catch(CharacterLibrary.fail);
 </script>
 </body>
 </html>

@@ -56,8 +56,6 @@ body.vertical{background:#080c11;height:100dvh;overflow:hidden}
 #night .splash{position:absolute;inset:0;background:#05090ed6;z-index:15;display:grid;place-items:center;text-align:center}
 #night .notebookOverlay{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#05090ebf;z-index:16;padding:5cqh 5cqw}
 #night .notebook{width:100%;height:min(64cqh,100%);min-height:0;display:flex;flex-direction:column;background:#fcfcfa;color:#22262a;font-size:3.8cqw;overflow:clip}
-#night .nightScenario{display:flex;align-items:center;gap:2cqw;padding:1cqh 4cqw;border-bottom:1px solid #e4dfd3}
-#night #nightScenario{flex:1;min-width:0;min-height:4.8cqh;padding:.4cqh 1.5cqw;border:1px solid #756f62;background:#fff;color:inherit;font:inherit}
 #night .notebookBar,#night .rulePages{display:flex;align-items:center;gap:1cqw;padding:1cqh 2.5cqw}
 #night .notebookBar{border-bottom:1px solid #dce0e2;min-height:5.5cqh}
 #night #bookTitle{font-size:4cqw}
