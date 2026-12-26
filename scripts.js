@@ -91,6 +91,7 @@ const Scripts=(()=>{
   if(script.kind==='heat'&&order[0])return [order[0]];
   return order.filter(item=>item.heat);
  }
+ const checkoutReplyKind=script=>script.customOrder&&orderHeatItems(script).length?'heat':script.kind;
  function orderLines(order,wording=0){
   const counts=new Map(),warm=new Map();
   for(const {name,heat} of order){
@@ -106,7 +107,28 @@ const Scripts=(()=>{
   }
   return prompt;
  }
+ const isGuestLine=line=>line&&!line.type&&line.player!==true;
+ const guestLines=script=>(script.lines||[]).filter(isGuestLine);
+ function setGuestLine(script,index,text){
+  const lines=script.lines??=[];
+  const guests=guestLines(script),existing=guests[index];
+  if(existing)lines[lines.indexOf(existing)]={...existing,text};
+  else{
+   for(let i=guests.length;i<index;i++)lines.push({text:''});
+   lines.push({text});
+  }
+ }
+ function normalizeLines(script){
+  const {id,kind,questionType,lines=[],...rest}=script;
+  return {id,kind,questionType:questionType??'checkout',...rest,
+   lines:lines.filter(line=>line&&(line.type||line.player!==true)).map(({player,...line})=>line)};
+ }
+ const hasQuestions=script=>script.lines?.some(line=>line?.type==='que');
+ const impostorQuestionTypes=new Set(['grammar','vocabulary','comprehension']);
+ const isSpokenQuestion=(script,line)=>line?.type==='que'&&impostorQuestionTypes.has(script.questionType);
  function setOrder(script,selection){
+  const scripted=hasQuestions(script);
+  const previousReplyKind=checkoutReplyKind(script);
   script.order=selection.flatMap(({name,quantity,heat})=>
    Array.from({length:quantity},()=>({
     name,price:orderProducts.get(name),...(heat&&heatableProducts.has(name)?{heat:true}:{})
@@ -114,9 +136,11 @@ const Scripts=(()=>{
   script.kind='simple';
   script.wanted='';
   script.customOrder=true;
+  if(!scripted&&previousReplyKind!==checkoutReplyKind(script))
+   script.lines=(script.lines||[]).filter(line=>line?.type!=='ans');
   script.sum=script.order.reduce((total,item)=>total+item.price,script.bag?3:0);
-  if(!script.manualOrderLine||!script.lines?.[0]){
-   (script.lines??=[])[0]={text:orderLines(script.order,script.orderWording).jp,player:false};
+  if(!scripted&&(!script.manualOrderLine||!guestLines(script)[0])){
+   setGuestLine(script,0,orderLines(script.order,script.orderWording).jp);
   }
   script.ready=false;
  }
@@ -144,14 +168,15 @@ const Scripts=(()=>{
   if(!numberedCigarette&&wanted===script.wanted&&!replacements.size)return script;
   if(wanted!==script.wanted)replacements.set(script.wanted,wanted);
   const lines=(script.lines||[]).slice();
-  if(lines[0]){
-   let text=lines[0].text||'';
+  const first=hasQuestions(script)?-1:lines.findIndex(isGuestLine);
+  if(first>=0){
+   let text=lines[first].text||'';
    if(numberedCigarette)text='たばこを一つください。';
    else{
     for(const [oldName,name] of replacements)text=text.replaceAll(oldName,name);
     if(replacements.has('竜田揚げ'))text=text.replaceAll('たつたあげ','からあげ');
    }
-   lines[0]={...lines[0],text};
+   lines[first]={...lines[first],text};
   }
   const sum=order.reduce((total,item)=>total+item.price,(orderProducts.get(wanted)||0)+(script.bag?3:0));
   return {...script,order,wanted,sum,lines,ready:false};
@@ -182,14 +207,15 @@ const Scripts=(()=>{
   if(kind==='hot')[wanted,extra]=rnd(HOT);
   if(kind==='cig')[wanted,extra]=CIGARETTE;
   const bag=kind!=='bill'&&Math.random()<.5,receipt=kind==='bill'||Math.random()<.5;
-  return {id:crypto.randomUUID(),kind,order,bag,receipt,wanted,sum:order.reduce((n,x)=>n+x.price,extra+(bag?3:0)),lines:[]};
+  return {id:crypto.randomUUID(),kind,questionType:'checkout',order,bag,receipt,wanted,sum:order.reduce((n,x)=>n+x.price,extra+(bag?3:0)),lines:[]};
  }
  function guestVariables(s){
   return {商品:s.wanted||s.order[0]?.name,票種:s.order[0]?.name.split('\n')[1]};
  }
  function bagRequested(script){
   if(script.kind==='bill')return false;
-  const text=(script.lines?.[1]?.text??'').normalize('NFKC').replace(/[\s、。,.!?]/g,'');
+  if(hasQuestions(script))return !!script.bag;
+  const text=(guestLines(script)[1]?.text??'').normalize('NFKC').replace(/[\s、。,.!?]/g,'');
   if(/^(?:すみません)?(?:レジ)?袋[はがもを]?(?:大丈夫です|結構です|不要です|いりません|要りません|なしでお願いします)$/.test(text)||
      /^(?:エコバッグ|袋)があるので(?:袋は)?(?:不要です|大丈夫です)$/.test(text)||
      ['そのままで大丈夫です','シールだけで大丈夫です'].includes(text))return false;
@@ -198,7 +224,8 @@ const Scripts=(()=>{
   return !!script.bag;
  }
  function receiptRequested(script){
-  const text=(script.lines?.[2]?.text??'').normalize('NFKC').replace(/[\s、。,.!?]/g,'');
+  if(hasQuestions(script))return !!script.receipt;
+  const text=(guestLines(script)[2]?.text??'').normalize('NFKC').replace(/[\s、。,.!?]/g,'');
   if(/^(?:すみません)?(?:レシート|領収書)[はがもを]?(?:不要です|いりません|要りません|結構です|大丈夫です|なくても大丈夫です|なしでお願いします)$/.test(text))return false;
   if(/^(?:すみません)?(?:レシート|領収書)[はがもを]?(?:ください|お願いします|もらえますか|いただけますか|もらってもいいですか|いただいてもいいですか)$/.test(text))return true;
   return !!script.receipt;
@@ -216,15 +243,16 @@ const Scripts=(()=>{
   return Voices.sets.guest.find(([id])=>id===kind+(wanted?'Yes':'No'))[2];
  }
  function reuseRequirements(script,previous){
+  previous=previous.filter(other=>!hasQuestions(other));
   const similar=previous.findLast(other=>other.kind===script.kind);
   const bag=bagRequested(similar||script),receipt=receiptRequested(similar||script);
   setRequirements(script,bag,receipt);
   for(const [index,requested,wanted] of [[1,bagRequested,bag],[2,receiptRequested,receipt]]){
-   const source=similar?.lines?.[index]?.text?.trim()?similar:
-    previous.findLast(other=>requested(other)===wanted&&other.lines?.[index]?.text?.trim()&&
+   const source=similar&&guestLines(similar)[index]?.text?.trim()?similar:
+    previous.findLast(other=>requested(other)===wanted&&guestLines(other)[index]?.text?.trim()&&
      (index!==1||other.kind!=='bill'||script.kind==='bill'));
-   const text=source?.lines[index].text.trim()||(similar?requirementLine(index,wanted):'');
-   if(text)(script.lines??=[])[index]={text,player:false};
+   const text=(source&&guestLines(source)[index].text.trim())||(similar?requirementLine(index,wanted):'');
+   if(text)setGuestLine(script,index,text);
   }
  }
  function lineChoices(script,index,person,bank){
@@ -238,10 +266,57 @@ const Scripts=(()=>{
   const lines=choices.map(template=>{
    const text=template.replace(/\{([^}]+)\}/g,(_,key)=>vars[key]??'');
    if(index!==0)return text;
-   const selected={...script,lines:[{text},...(script.lines||[]).slice(1)]};
+   const selected={...script,lines:[...(script.lines||[])]};
+   setGuestLine(selected,0,text);
    return bind(selected,person).prompt.jp;
   });
   return [...new Set(lines)].map(text=>({text}));
+ }
+ function bankReplies(kind,bank){
+  const category=Voices.sets.guest.find(([id])=>id===kind)?.[1];
+  const pool=bank?.['玩家回話']?.[category];
+  const valid=x=>typeof x?.jp==='string'&&x.jp.trim()&&typeof x.cn==='string'&&x.cn.trim();
+  const key=x=>x.jp.normalize('NFKC').replace(/[\s。、!?]/g,'');
+  if(!Array.isArray(pool?.正確)||!Array.isArray(pool?.錯誤))return null;
+  const good=pool.正確.filter(valid);
+  const correct=new Set(good.map(key));
+  const wrong=new Map(pool.錯誤.filter(valid).filter(x=>!correct.has(key(x))).map(x=>[key(x),x]));
+  if(good.length&&wrong.size>=2)return [rnd(good),...shuf([...wrong.values()]).slice(0,2)];
+  return null;
+ }
+ const fromLine=line=>pair(line.text,line.cn||line.text);
+ function answerGroup(lines){
+  const right=lines.findIndex(line=>line.correct===true);
+  return right>=0&&lines.length>=2&&lines.every((line,i)=>line.text?.trim()&&line.correct===(i===right))
+   ?{replies:lines.map(fromLine),right}:null;
+ }
+ function scriptedTurns(script,guest){
+  const turns=[];
+  const lines=script.lines||[];
+  for(let i=0;i<lines.length;i++){
+   const line=lines[i];
+   if(!line?.text?.trim())continue;
+   if(isGuestLine(line)){
+    turns.push({prompt:voiced(fromLine(line),{...guest,text:line.text})});
+   }else if(line.type==='que'){
+    const choices=[];
+    while(lines[i+1]?.type==='ans')choices.push(lines[++i]);
+    const spoken=isSpokenQuestion(script,line);
+    const prompt=spoken?voiced(fromLine(line),{...guest,text:line.text}):fromLine(line);
+    if(spoken&&line.correct===false){
+     const replies=choices.filter(choice=>choice.text?.trim()).map(fromLine);
+     turns.push({prompt,impostor:true,replies:replies.length>=2?replies:[
+      pair('かしこまりました。','好的。'),
+      pair('少々お待ちください。','請稍等。'),
+      pair('お会計します。','我為您結帳。')
+     ]});
+     continue;
+    }
+    const group=answerGroup(choices);
+    if(group)turns.push({prompt,...group});
+   }
+  }
+  return turns;
  }
  function bind(s,person,clerk=Voices.player(),bank=null){
   s=normalizeOrder(s);
@@ -251,9 +326,10 @@ const Scripts=(()=>{
   const sum=s.sum+(bag===!!s.bag?0:bag?3:-3);
   const guest={...Voices.normalize(person.voice),owner:'guest:'+person.id};
   const vars=guestVariables(s);
+  const useGuestBank=bank&&!playable(s);
   function guestLine(id,cn){
    const voice=Voices.line(guest,'guest',id,vars);
-   if(bank){
+   if(useGuestBank){
     const [,category,template]=Voices.sets.guest.find(row=>row[0]===id);
     const choices=bank[category];
     const required=template.match(/\{[^}]+\}/g)||[];
@@ -269,25 +345,32 @@ const Scripts=(()=>{
   const answers={ok:'好的，知道了。',ticket:'為您發券。',bill:'為您辦理繳費。',bag:'只需要袋子吧。',receipt:'只需要收據吧。',heat:'為您加熱。',cold:'直接交給您。',change:'這是找零。'};
   const options={simple:['ok','ticket','change'],ticket:['ticket','heat','receipt'],bill:['bill','ticket','heat'],heat:['heat','cold','ticket'],cold:['heat','cold','ticket']};
   const heatNames=orderHeatItems(s).map(item=>item.name);
-  const replyKind=s.customOrder&&heatNames.length?'heat':kind;
-  const c={kind,replyKind,wanted,bag,receipt,heatNames,look:person.look,name:person.name,order:structuredClone(s.order),items:[],right:replyKind==='cold'?1:0,
+  const replyKind=checkoutReplyKind(s);
+  const savedAnswers=answerGroup((s.lines||[]).filter(line=>line?.type==='ans'));
+  const suggested=!savedAnswers&&bankReplies(replyKind,bank);
+  const c={kind,questionType:s.questionType??'checkout',wanted,bag,receipt,heatNames,look:person.look,name:person.name,order:structuredClone(s.order),items:[],
+   right:savedAnswers?.right??(suggested||replyKind!=='cold'?0:1),
    prompt:guestLine(kind,requests[kind]),bagLine:guestLine(bag?'bagYes':'bagNo',bag?'也請給我一個袋子。':'不用袋子。'),
    receiptLine:guestLine(receipt?'receiptYes':'receiptNo',receipt?'也請給我收據。':'不用收據。'),
-   replies:(options[replyKind]||['ok','ticket','bag']).map(id=>voiced(pair('',answers[id]),Voices.line(clerk,'player',id))),
+   replies:savedAnswers?.replies||suggested||(options[replyKind]||['ok','ticket','bag']).map(id=>voiced(pair('',answers[id]),Voices.line(clerk,'player',id))),
    bill:makeBill(sum),calls:['welcome','next'].map(id=>Voices.line(clerk,'player',id))};
-  const all=audio(c);
-  for(let i=0;i<3;i++){
-   const saved=s.lines[i];
-   if(saved&&saved.text!==all[i].text){
-    all[i].text=saved.text;
-    const row=[c.prompt,c.bagLine,c.receiptLine][i];
-    if(row)row.jp=saved.text;
+  const guests=guestLines(s);
+  if(hasQuestions(s)){
+   c.turns=scriptedTurns(s,guest);
+   c.prompt=c.turns.findLast(turn=>turn.prompt.voice&&!turn.replies&&!turn.impostor)?.prompt||c.prompt;
+   return c;
+  }
+  for(const [i,row] of [c.prompt,c.bagLine,c.receiptLine].entries()){
+   const saved=guests[i];
+   if(saved?.text?.trim()){
+    row.jp=row.voice.text=saved.text;
+    if(saved.cn)row.cn=saved.cn;
    }
   }
   if((s.customOrder||s.manualOrderLine&&kind==='simple')&&s.order.length){
    const wording=orderLines(s.order,s.orderWording);
    c.prompt.cn=wording.cn;
-   if(!s.manualOrderLine||!s.lines?.[0]?.text?.trim()){
+   if(!s.manualOrderLine||!guests[0]?.text?.trim()){
     c.prompt.jp=wording.jp;
     c.prompt.voice.text=wording.jp;
    }
@@ -309,18 +392,35 @@ const Scripts=(()=>{
   }
   return c;
  }
- function audio(c){return [c.prompt,c.bagLine,c.receiptLine].map(p=>p.voice).concat(c.calls)}
- function complete(s){return s.ready&&s.lines?.length>=3&&s.lines.slice(0,3).every(x=>x?.text)}
+ function playable(s){
+  const guests=guestLines(s);
+  return hasQuestions(s)?guests.some(line=>line.text?.trim()):
+   guests.length>=3&&guests.slice(0,3).every(line=>line.text?.trim());
+ }
+ function insertReplies(s,{replies,right}){
+  if(s.lines.some(line=>line.type==='ans'))return;
+  const answers=replies.map(({jp,cn},index)=>({type:'ans',text:jp,correct:index===right,...(cn?{cn}:{})}));
+  s.lines.splice(s.lines.indexOf(guestLines(s)[1])+1,0,...answers);
+ }
+ function store(script,person,bank=null){
+  const s=normalizeLines(script);
+  if(playable(s)&&!hasQuestions(s)&&!s.lines.some(line=>line.type==='ans'))
+   insertReplies(s,bind(s,person,Voices.player(),bank));
+  return s;
+ }
  function fill(s,person,bank=null){
-  const lines=audio(bind(s,person,Voices.player(),bank));
-  s.lines=lines.map(v=>({text:v.text,player:v.owner==='player'}));
+  const c=bind(s,person,Voices.player(),bank);
+  const lines=[c.prompt,c.bagLine,c.receiptLine].map(p=>p.voice);
+  for(const [i,voice] of lines.entries())setGuestLine(s,i,voice.text);
+  Object.assign(s,normalizeLines(s));
+  insertReplies(s,c);
   syncRequirements(s);
   s.ready=false;
-  return lines.slice(0,3);
+  return lines;
  }
  function playerLines(player){
   const clerk={...player,owner:'player'};
   return Voices.calls.map(([id])=>Voices.line(clerk,'player',id));
  }
- return {playerLines,random,bind,audio,complete,fill,normalizeOrder,productName,kana,makeBill,names,storyProducts,storyProductGroups,storyConditions,sceneProducts,orderProductGroups,orderProducts,heatableProducts,orderHeatItems,setOrder,bagRequested,receiptRequested,syncRequirements,requirementLine,reuseRequirements,defaultStoryAnswer,storyAnswers,storyAcknowledgements,saleAnswers,lineChoices};
+ return {playerLines,random,bind,playable,fill,store,normalizeLines,normalizeOrder,guestLines,setGuestLine,hasQuestions,isSpokenQuestion,productName,kana,makeBill,names,storyProducts,storyProductGroups,storyConditions,sceneProducts,orderProductGroups,orderProducts,heatableProducts,orderHeatItems,setOrder,bagRequested,receiptRequested,syncRequirements,requirementLine,reuseRequirements,defaultStoryAnswer,storyAnswers,storyAcknowledgements,saleAnswers,lineChoices};
 })();

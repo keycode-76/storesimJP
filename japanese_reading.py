@@ -1,7 +1,10 @@
 import sys, re, threading
 from pathlib import Path
 from functools import lru_cache
-sys.path.insert(0,str(Path(__file__).resolve().parent/'.reading-libs'))
+project=Path(__file__).resolve().parent
+dependencies=project/'.reading-libs'
+if not dependencies.is_dir():dependencies=project/'storesimJP-main'/'.reading-libs'
+sys.path.insert(0,str(dependencies))
 from janome.tokenizer import Tokenizer
 kanji=re.compile(r'[一-鿿々]')
 special={'レジ袋':'レジぶくろ','買い物袋':'かいものぶくろ','紙袋':'かみぶくろ','ビニール袋':'ビニールぶくろ','次の方':'つぎのかた','お釣り':'おつり','申込用紙':'もうしこみようし','一枚':'いちまい','一つ':'ひとつ','お会計':'おかいけい','発券':'はっけん','唐揚げ':'からあげ','竜田揚げ':'たつたあげ','肉まん':'にくまん','お預かり':'おあずかり','結構':'けっこう','お温め':'おあたため','温め':'あたため','お渡し':'おわたし'}

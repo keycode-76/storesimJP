@@ -5,8 +5,12 @@ const save=el('save');
 const roster=el('roster'),pageSize=6;
 const prev=el('rosterPrev'),next=el('rosterNext');
 const tabs=el('studioTabs');
+const scenarioSelect=el('scenarioSelect'),copyScenario=el('copyScenario');
+const scenarioName=el('scenarioName'),newScenario=el('newScenario');
+const scenarioNotice=el('scenarioNotice');
 const addRoleNotice='請先新增角色';
 let editing=null,savedProfile=null,saving=false,playerSelected=false;
+let committing=0;
 let rosterPage=0;
 tabs.addEventListener('click',e=>{
  const tab=e.target.closest('button');
@@ -97,8 +101,10 @@ save.onclick=async()=>{
  finally{saving=false;updateSave()}
 };
 async function commit(list,page=rosterPage){
+ committing++;
  try{await CharacterLibrary.save(list)}
  catch(e){notice.textContent=e.message;return false}
+ finally{committing--}
  rosterPage=page;
  refresh();notice.textContent='';return true;
 }
@@ -219,8 +225,10 @@ function refresh(){
 el('exportList').onclick=()=>{
  el('rosterTransfer').open=false;
  const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([JSON.stringify(CharacterLibrary.read())],{type:'application/json'}));
- link.download='角色名單.json';link.click();
+ const filename=CharacterLibrary.filename;
+ const data=filename?CharacterLibrary.exportFile():CharacterLibrary.exportPeople();
+ link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+ link.download=filename||'角色名單.json';link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 el('importList').onclick=()=>{
@@ -241,6 +249,87 @@ el('listFile').onchange=async e=>{
  }catch{notice.textContent='無法讀取名單，請選擇匯出的 JSON 檔。'}
 };
 const storyDrafts=new Map(),storyOpened=new Map();
+function showScenarioNotice(message){
+ scenarioNotice.textContent=message;
+ scenarioNotice.hidden=!message;
+}
+function canSwitchScenario(message){
+ if(saving||committing){showScenarioNotice('請等目前的儲存完成。');return false}
+ if(VoiceEditor.hasJobs()||ScriptEditor.hasJobs()){showScenarioNotice('請等配音作業完成。');return false}
+ const name=field.value.trim();
+ const changed=editing?profileKey(name,v,VoiceEditor.read())!==savedProfile:!!name;
+ const hasDrafts=changed||VoiceEditor.playerChanged()||ScriptEditor.hasDrafts()||storyDrafts.size;
+ return !hasDrafts||confirm(message);
+}
+function refreshScenario(){
+ renderScenarios();
+ if(location.protocol!=='file:')history.replaceState(history.state,'',CharacterLibrary.url(location.href));
+ Voices.stop();
+ Voices.clear();
+ ScriptEditor.clearDrafts();
+ storyDrafts.clear();storyOpened.clear();
+ VoiceEditor.loadScenario();
+ if(playerSelected)selectPlayer(false);
+ rosterPage=0;
+ reset();renderRoster();
+}
+function renderScenarios(){
+ const filename=CharacterLibrary.filename;
+ for(const control of [scenarioSelect,scenarioName,copyScenario])control.parentElement.hidden=!!filename;
+ el('serverScenarios').hidden=!(filename&&location.origin==='http://127.0.0.1:8765');
+ if(filename)el('scenarioFile').textContent=filename+'（請匯出 JSON 保留修改）';
+ else{
+  scenarioSelect.replaceChildren(...CharacterLibrary.scenarios().map(({id,name})=>new Option(name,id)));
+  scenarioSelect.value=CharacterLibrary.scenario;
+  scenarioSelect.disabled=scenarioName.disabled=newScenario.disabled=copyScenario.disabled=false;
+  el('scenarioFile').textContent='characters/scenarios/'+scenarioSelect.selectedOptions[0].text+'.json';
+ }
+ el('exportList').textContent=filename?'匯出劇本 JSON':'匯出名單';
+ el('play').href=CharacterLibrary.url('parttime1.html?portrait');
+}
+async function changeScenario(run){
+ const main=copyScenario.closest('main');
+ main.inert=true;
+ showScenarioNotice('');
+ try{await run()}
+ catch(e){showScenarioNotice(e.message)}
+ finally{main.inert=false}
+}
+async function createScenario(copy){
+ const current=scenarioSelect.selectedOptions[0].text;
+ const name=scenarioName.value.trim()||(copy?current.slice(0,57)+' 副本':'');
+ if(!name){showScenarioNotice('請輸入新劇本名稱。');scenarioName.focus();return}
+ const message=copy?'複製會使用已儲存的劇本。切到副本後，目前未儲存的修改會清除。確定繼續？':'新增後會切換到空白劇本。目前未儲存的修改會清除。確定繼續？';
+ if(!canSwitchScenario(message))return;
+ await changeScenario(async()=>{
+  await CharacterLibrary.createScenario(name,copy);
+  scenarioName.value='';
+  refreshScenario();
+  showScenarioNotice('已切換到「'+scenarioSelect.selectedOptions[0].text+'」。');
+ });
+}
+function setupScenarios(){
+ renderScenarios();
+ const pick=el('pickScenarioFile');
+ pick.disabled=false;
+ pick.onclick=async()=>{
+  if(!canSwitchScenario('切換 JSON 會清除未儲存的修改。確定切換？'))return;
+  await changeScenario(async()=>{
+   if(await CharacterLibrary.chooseFile(true))refreshScenario();
+  });
+ };
+ scenarioSelect.onchange=async()=>{
+  const next=scenarioSelect.value;
+  scenarioSelect.value=CharacterLibrary.scenario;
+  if(!canSwitchScenario('切換劇本會清除未儲存的修改。確定切換？'))return;
+  await changeScenario(async()=>{
+   await CharacterLibrary.selectScenario(next);
+   refreshScenario();
+  });
+ };
+ newScenario.onclick=()=>createScenario(false);
+ copyScenario.onclick=()=>createScenario(true);
+}
  let stopCheckingStoryAudio;
 function ensureStoryAnswer(scene){
  scene.answers=Scripts.sceneProducts(scene).length?Scripts.saleAnswers(scene.answers):Scripts.storyAnswers(scene.answers);
@@ -600,7 +689,7 @@ function renderWriters(){
 }
 
 ready.then(()=>{
- loaded=true;el('rosterPlayer').disabled=false;rand();updateSave();refresh();
+ loaded=true;setupScenarios();el('rosterPlayer').disabled=false;rand();updateSave();refresh();
  addEventListener('storage',refresh);
  addEventListener('pageshow',refresh);
  setInterval(()=>{if(el('bk').checked){blink=true;draw();setTimeout(()=>{blink=false;draw()},150)}},2800);

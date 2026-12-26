@@ -40,10 +40,13 @@ body.vertical{background:#080c11;height:100dvh;overflow:hidden}
 #night #reader{width:16cqw;height:11cqh;touch-action:none;cursor:grab;position:relative;z-index:9;padding:0;background:none;filter:drop-shadow(2px 3px #0008)}
 #reader svg,#eye svg{width:100%;height:100%;pointer-events:none}
 #night #reader:active{translate:none;cursor:grabbing}
+#night #reportImpostor{width:100%;min-height:4.6cqh;background:#402427;border:1px solid #99666a;border-bottom:3px solid #13080a;font-size:min(3.6cqw,2.1cqh);font-weight:700}
+#night.impostorAlert #reportImpostor:enabled{background:#a4202b;border-color:#ee969b;position:relative;z-index:15}
 #night #eye{justify-self:end;width:14cqw;height:5.7cqh}
 #night #eye[aria-pressed=true]{background:#732e34;border-color:#f0ac9f}
 #night :is(.notebookOverlay,.nightResult)>#eye{position:absolute;top:max(1.1cqh,env(safe-area-inset-top));right:4cqw}
 #night.readingMode::after{content:"";position:absolute;inset:0;background:rgba(255,35,40,.32);mix-blend-mode:multiply;pointer-events:none;z-index:14}
+#night.impostorAlert::after{content:"";position:absolute;inset:0;background:#e7192929;box-shadow:inset 0 0 14cqw #b30000bd;pointer-events:none;z-index:14}
 #night .wire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 #night #speech{position:absolute;bottom:34%;left:2%;width:96%;min-height:10.2%;padding:1.6cqh 6cqw 1cqh 4cqw;border:1px solid white;box-shadow:0 0 0 2px #0009;background:#0009;text-align:left;z-index:6;font-size:4cqw;line-height:1.7;white-space:pre-line}
 #night #advanceSpeech{position:absolute;inset:0;background:transparent;padding:0}
@@ -53,6 +56,8 @@ body.vertical{background:#080c11;height:100dvh;overflow:hidden}
 #night .splash{position:absolute;inset:0;background:#05090ed6;z-index:15;display:grid;place-items:center;text-align:center}
 #night .notebookOverlay{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#05090ebf;z-index:16;padding:5cqh 5cqw}
 #night .notebook{width:100%;height:min(64cqh,100%);min-height:0;display:flex;flex-direction:column;background:#fcfcfa;color:#22262a;font-size:3.8cqw;overflow:clip}
+#night .nightScenario{display:flex;align-items:center;gap:2cqw;padding:1cqh 4cqw;border-bottom:1px solid #e4dfd3}
+#night #nightScenario{flex:1;min-width:0;min-height:4.8cqh;padding:.4cqh 1.5cqw;border:1px solid #756f62;background:#fff;color:inherit;font:inherit}
 #night .notebookBar,#night .rulePages{display:flex;align-items:center;gap:1cqw;padding:1cqh 2.5cqw}
 #night .notebookBar{border-bottom:1px solid #dce0e2;min-height:5.5cqh}
 #night #bookTitle{font-size:4cqw}

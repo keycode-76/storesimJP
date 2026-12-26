@@ -1,5 +1,6 @@
 window.Voices=(()=>{
- const key='parttime.player.voice',local=location.origin==='http://127.0.0.1:8765';
+ const key='parttime.player.voice',server=location.origin==='http://127.0.0.1:8765';
+ const local=()=>server&&!CharacterLibrary.filename;
  const sets={
  player:[
  ['welcome','招呼','いらっしゃいませ！'],['next','下一位','次の方！'],
@@ -31,7 +32,7 @@ window.Voices=(()=>{
   return id?line(v,'player',id):{...v,text};
  }
  async function post(path,data){
-  if(!local)throw Error('請由「啟動角色管理.command」開啟');
+  if(!local())throw Error('請在角色管理服務模式中生成配音。');
   const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   if(!r.ok)throw Error('請確認 Fish Speech 已啟動、參考聲線可用');
   return r;
@@ -53,14 +54,30 @@ window.Voices=(()=>{
   if(!v.owner||!text)return null;
   if(!clipFolders.has(v.owner))clipFolders.set(v.owner,v.owner==='player'?'player':clipKey(v.owner));
   const [folder,name]=await Promise.all([clipFolders.get(v.owner),clipKey(text)]);
-  const r=await fetch(`characters/audio/${folder}/${name}.wav`);
+  const scenario=CharacterLibrary.audioScenario;
+  const path=`characters/${scenario?`scenarios/${scenario}/`:''}audio/${folder}/${name}.wav`;
+  if(location.protocol==='file:'){
+   for(const prefix of ['', 'storesimJP-main/']){
+    const src=new URL(prefix+path,location.href).href;
+    const found=await new Promise(resolve=>{
+     const audio=new Audio();
+     audio.preload='metadata';
+     audio.onloadedmetadata=()=>resolve(true);
+     audio.onerror=()=>resolve(false);
+     audio.src=src;
+    });
+    if(found)return src;
+   }
+   return null;
+  }
+  const r=await fetch(path);
   if(!r.ok)return null;
   const blob=await r.blob();
   return blob.size>44&&await blob.slice(0,4).text()==='RIFF'?blob:null;
  }
  async function clip(v,cached=false,job,force=false){
-  if(!local&&cached)return publishedClip(v);
-  const req={...parameters(v),cached,job,force};
+  if(!local()&&cached)return publishedClip(v);
+  const req={...parameters(v),scenario:CharacterLibrary.scenario,cached,job,force};
   const tag=JSON.stringify(req);
   if(!pending.has(tag))pending.set(tag,post('speak',req).then(r=>r.status===204?null:r.blob()).finally(()=>pending.delete(tag)));
   return pending.get(tag);
@@ -68,6 +85,21 @@ window.Voices=(()=>{
  // Keep this shift's clips in memory even if the editor replaces a file.
  const prepared=new Map();
  const identity=v=>JSON.stringify(parameters(v));
+ function loadClip(v){
+  const key=identity(v);
+  if(!prepared.has(key)){
+   const request=clip(v,true).catch(()=>null).then(blob=>{
+    if(!blob&&prepared.get(key)===request)prepared.delete(key);
+    return blob;
+   });
+   prepared.set(key,request);
+  }
+  return prepared.get(key);
+ }
+ function preload(...lines){
+  if(CharacterLibrary.silent)return;
+  if(!local())for(const v of lines)loadClip(v);
+ }
  async function prepare(lines,report,force=false){
   const unique=new Map(lines.map(v=>[identity(v),v]));
   let done=0;
@@ -101,7 +133,7 @@ window.Voices=(()=>{
   if(active){active.pause();URL.revokeObjectURL(active.src);active=null}
  }
  function play(blob,v){
-  const a=active=new Audio(URL.createObjectURL(blob));a.volume=1;
+  const a=active=new Audio(typeof blob==='string'?blob:URL.createObjectURL(blob));a.volume=1;
   a.onplaying=()=>{
    if(active!==a)return;
    clearInterval(mouthTimer);
@@ -119,12 +151,11 @@ window.Voices=(()=>{
  let queue=Promise.resolve();
  function say(v,interrupt=false){
   if(interrupt)stop();
+  if(CharacterLibrary.silent)return;
   const id=token;
   queue=queue.then(async()=>{
    if(id!==token)return;
-   const key=identity(v);
-   if(!prepared.has(key))prepared.set(key,clip(v,true).catch(()=>null));
-   const wav=await prepared.get(key);
+   const wav=await loadClip(v);
    if(id!==token||!wav)return;
    await new Promise(resolve=>{
     const start=play(wav,v);
@@ -137,6 +168,7 @@ window.Voices=(()=>{
     start.catch(done);
    });
   }).catch(()=>{});
+  return queue;
  }
  async function preview(v,report,selected,force=false){
   const job=crypto.randomUUID();
@@ -160,5 +192,5 @@ window.Voices=(()=>{
   }
   return blob;
  }
- return {available:async v=>!!(await clip(v,true)),calls:sets.player.slice(0,2),prepare,replay,playOrPrepare,clear:()=>prepared.clear(),sets,fresh,normalize,player,line,exact,local,stop,say,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
+ return {available:async v=>!!(await clip(v,true)),calls:sets.player.slice(0,2),prepare,preload,replay,playOrPrepare,clear:()=>prepared.clear(),sets,fresh,normalize,player,line,exact,get local(){return local()},stop,say,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
 })();

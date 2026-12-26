@@ -21,6 +21,7 @@ function startNight(){
    <path class="lens" fill="#d74a42" d="M3 3h10v1H3z"/>
    <path fill="#474747" d="M3 6h10v1H3zM6 11h1v6H6z"/>
   </svg></button>
+  <button id="reportImpostor" type="button" data-cn="是偽人" disabled>偽物だ</button>
   </div>
  </div>
  <svg class="wire"><path stroke="#090b0c" stroke-width="4" fill="none"/></svg>
@@ -28,6 +29,10 @@ function startNight(){
  <section class="notebookOverlay" role="dialog" aria-labelledby="bookTitle" aria-modal="true">
   <div class="notebook" lang="ja">
    <div class="notebookBar"><h2 id="bookTitle" data-cn="工作規則">勤務ルール</h2><button id="closeBook" type="button" aria-label="閉じる" hidden>×</button></div>
+   <div class="nightScenario" hidden>
+    <label for="nightScenario" data-cn="選擇劇本">シナリオ</label>
+    <select id="nightScenario"></select>
+   </div>
    <div class="notebookPage" id="rulesPage">
     <ul data-rule-page>
      <li data-cn="按眼睛按鈕可顯示中文，再按一次就切回日文。">目のボタンを押すと中国語で表示され、もう一度押すと日本語に戻ります。</li>
@@ -49,6 +54,7 @@ function startNight(){
  </section>
  <section class="splash" hidden></section>`;
  const get=s=>root.querySelector(s),keys=get('.keys'),desk=get('.counter'),reader=get('#reader'),eye=get('#eye'),speech=get('#speech'),overlay=get('.splash');
+ const reportImpostor=get('#reportImpostor');
  const readings={
   '次の方':'つぎのかた','会計':'かいけい','領収書':'りょうしゅうしょ','発券':'はっけん','注文':'ちゅうもん','金額':'きんがく','合計':'ごうけい','現金':'げんきん','預':'あず','釣':'つ','円':'えん','袋':'ふくろ','一枚':'いちまい','一つ':'ひとつ','不要':'ふよう','必要':'ひつよう','温':'あたた','願':'ねが','店員':'てんいん','客':'きゃく','弁当':'べんとう','緑茶':'りょくちゃ','飲料水':'いんりょうすい','即席麺':'そくせきめん','唐揚げ':'からあげ','竜田揚げ':'たつたあげ','肉':'にく','番':'ばん','申込用紙':'もうしこみようし','映画':'えいが','受':'う','取':'と','入':'い','渡':'わた','結構':'けっこう','大丈夫':'だいじょうぶ','以上':'いじょう','作':'つく','商品':'しょうひん','選':'えら','支払':'しはら','少々':'しょうしょう','待':'ま','確認':'かくにん','買':'か','何':'なん','希望':'きぼう','持':'も','帰':'かえ','出':'だ','用意':'ようい','方':'かた','下':'くだ','印刷':'いんさつ','済':'ず','全部':'ぜんぶ','枚':'まい','手':'て','紙':'かみ','先':'さき','次':'つぎ','客様':'きゃくさま'
  };
@@ -62,6 +68,19 @@ function startNight(){
  let turnover=0;
  const notebook=get('.notebookOverlay'),closeBook=get('#closeBook');
  const gameHeader=eye.parentElement;
+ const scenarioPicker=get('#nightScenario');
+ const scenarios=CharacterLibrary.scenarios();
+ if(!CharacterLibrary.filename&&scenarios.length){
+  scenarioPicker.replaceChildren(...scenarios.map(({id,name})=>new Option(name,id)));
+  scenarioPicker.value=CharacterLibrary.scenario;
+  scenarioPicker.parentElement.hidden=false;
+  scenarioPicker.onchange=()=>{
+   if(scenarioPicker.value===CharacterLibrary.scenario)return;
+   const target=new URL(CharacterLibrary.url(location.href,scenarioPicker.value));
+   target.searchParams.set('portrait','');
+   location.assign(target.href);
+  };
+ }
  const rulePages=notebook.querySelectorAll('[data-rule-page]'),prevRule=get('#prevRule'),nextRule=get('#nextRule');
  let rulePage=0;
  function showRulePage(index){
@@ -171,13 +190,24 @@ function startNight(){
  }
  function message(p,staff=false,go=null){
   clearInterval(typing);lineNow=p?{...p,staff}:null;advanceText=go;
-  speech.hidden=!p||!notebook.hidden;get('#arrow').hidden=!go;letters=0;
+  speech.hidden=!p||!notebook.hidden;get('#advanceSpeech').hidden=!go;letters=0;
   if(!p)return;
-  if(p.voice&&p.voice.owner!=='player')Voices.say(p.voice);
-  else if(p.parts)for(const voice of p.parts)Voices.say(voice);
+  let speaking;
+  if(p.voice&&p.voice.owner!=='player')speaking=Voices.say(p.voice);
+  else if(p.parts)for(const voice of p.parts)speaking=Voices.say(voice);
   if(cn||calm||staff)letters=p.jp.length;
   else startTyping();
   display();
+  return speaking;
+ }
+ function speakAndContinue(prompt,advance){
+  const speaking=message(prompt),line=lineNow;
+  const reading=new Promise(resolve=>setTimeout(resolve,850+Math.max(prompt.jp.length,prompt.cn?.length||0)*42));
+  Promise.all([speaking,reading]).then(function resume(){
+   if(lineNow!==line)return;
+   if(!notebook.hidden||letters<line.jp.length){setTimeout(resume,150);return}
+   advance();
+  });
  }
  function startTyping(){
   typing=setInterval(()=>{letters++;display();if(letters>=lineNow.jp.length)clearInterval(typing)},38);
@@ -205,6 +235,7 @@ function startNight(){
   guestErrors.push({time:format(clock),type,question,selected,correct});
  }
  let clerk=Voices.player();
+ Voices.preload(Voices.line(clerk,'player','next'));
  function fixed(){
   const scan=phase==='scan';
   const entries=[];
@@ -218,8 +249,19 @@ function startNight(){
  }
  function stage(name,minutes){
   phase=name;tick(minutes);
+  reportImpostor.disabled=!['reply','impostor'].includes(phase);
   syncStock();
  }
+ reportImpostor.onclick=()=>{
+  if(!notebook.hidden||inStock()||!['reply','impostor'].includes(phase))return;
+  Voices.stop();
+  if(phase==='impostor'){
+   sendOffGuest();
+   return;
+  }
+  fault(pair('誤認','誤判身分'),lineNow||current.prompt,pair('偽物','偽人'),pair('人間','正常顧客'));
+  settle();
+ };
  function ask(prompt,answers,right,then,type=pair('返答ミス','回答錯誤'),staff=false){
   message(prompt,staff);
   const errorAnswer=answer=>answer.value==null?answer:pair(answer.jp,answer.value+' 日圓');
@@ -672,6 +714,7 @@ function startNight(){
   message(null);
   const record=memory(current.person.id);
   record.streak=guestErrors.length?0:record.streak+1;persistStory();
+  if(!guestErrors.length&&guests[index+1])preloadGuest(guests[index+1],index+1);
   stage('leaving',59);pad([]);
   leaveGuest();
  }
@@ -696,6 +739,7 @@ function startNight(){
   }
   for(const node of goods)node.remove();
   await walkGuest(actor,true);
+  root.classList.remove('impostorAlert');
   if(guestErrors.length)return settle();
   if(++index===guests.length)return settle();
   Voices.say(current.calls[1],true);arrive();
@@ -703,20 +747,9 @@ function startNight(){
  function beginScan(){
   stage('scan',20);message(null);fixed();
  }
- function drawReplies(c,bank){
-  const category=Voices.sets.guest.find(([id])=>id===c.replyKind)?.[1];
-  const pool=bank?.[category];
-  const valid=x=>typeof x?.jp==='string'&&x.jp.trim()&&typeof x.cn==='string'&&x.cn.trim();
-  const key=x=>x.jp.normalize('NFKC').replace(/[\s。、!?]/g,'');
-  if(!Array.isArray(pool?.正確)||!Array.isArray(pool?.錯誤))return;
-  const good=pool.正確.filter(valid);
-  const correct=new Set(good.map(key));
-  const wrong=new Map(pool.錯誤.filter(valid).filter(x=>!correct.has(key(x))).map(x=>[key(x),x]));
-  if(!good.length||wrong.size<2)return;
-  c.replies=[rnd(good),...shuf([...wrong.values()]).slice(0,2)];
-  c.right=0;
- }
- const storageKey='parttime.story.v1';
+ const scenarioSuffix=CharacterLibrary.scenario?'.'+CharacterLibrary.scenario:'';
+ const trainingNight=CharacterLibrary.trainingNight;
+ const storageKey='parttime.story.v1'+scenarioSuffix;
  const query=new URLSearchParams(location.search);
  const firstGuest=Voices.local?query.get('firstGuest'):null;
  const newStoryRecord=()=>({meet:0,streak:0,done:[],next:'',answers:{}});
@@ -731,31 +764,44 @@ function startNight(){
   if(testStory&&id===firstGuest)return testStory;
   return storyState.people['id:'+id]??=newStoryRecord();
  }
- function meetGuest(){
-  const p=current.person,record=memory(p.id),story=p.story;
-  record.meet++;record.lastDay=storyState.day;persistStory();
-  if(!story?.scenes?.length)return takeOrder();
-  const scenes=story.scenes;
+ function openingScene(scenes,record,meetCount,hour){
   const targets=new Set(scenes.flatMap(s=>(s.answers||[]).map(a=>a.next)).filter(Boolean));
   const eligible=scene=>{
-   const {meet,streak,hour}=Scripts.storyConditions(scene);
-   return (meet==null||record.meet>=meet)&&
+   const {meet,streak,hour:requiredHour}=Scripts.storyConditions(scene);
+   return (meet==null||meetCount>=meet)&&
     (streak==null||record.streak>=streak)&&
-    (hour==null||Math.floor(clock/60)===hour);
+    (requiredHour==null||hour===requiredHour);
   };
   const canPlay=s=>s.jp&&!record.done.includes(s.id);
   const pending=scenes.find(s=>s.id===record.next&&canPlay(s));
-  if(!pending)record.next='';
   const testScene=record===testStory&&scenes.find(s=>s.id===query.get('firstScene')&&canPlay(s));
   const scene=testScene||scenes.find(s=>canPlay(s)&&(pending?s===pending:!targets.has(s.id))&&eligible(s));
+  return {scene,pending,canPlay};
+ }
+ function storyVoice(person,text){
+  return {...Voices.normalize(person.voice),owner:'guest:'+person.id,text};
+ }
+ function preloadGuest(guest,hour){
+  if(Voices.local)return;
+  const {person}=guest;
+  const record=storyState.people['id:'+person.id]??newStoryRecord();
+  const scenes=person.story?.scenes;
+  const scene=scenes?.length&&openingScene(scenes,record,record.meet+1,hour).scene;
+  if(scene)Voices.preload(storyVoice(person,scene.jp));
+  else if(guest.turns)Voices.preload(...guest.turns.map(turn=>turn.prompt.voice).filter(Boolean));
+  else if(guest.kind==='bill')Voices.preload(guest.prompt.voice);
+  else Voices.preload(guest.prompt.voice,guest.bagLine.voice);
+ }
+ function meetGuest(){
+  if(trainingNight&&current.person.training){trainGuest(current.person.training);return}
+  const p=current.person,record=memory(p.id),scenes=p.story?.scenes;
+  record.meet++;record.lastDay=storyState.day;persistStory();
+  if(!scenes?.length)return takeOrder();
+  const {scene,pending,canPlay}=openingScene(scenes,record,record.meet,Math.floor(clock/60));
+  if(!pending)record.next='';
   if(!scene)return takeOrder();
   stage('story',0);
   const guest=current;
-  function storyLine(jp,cn=jp){
-   const prompt=pair(jp,cn);
-   prompt.voice={...Voices.normalize(p.voice),owner:'guest:'+p.id,text:jp};
-   return prompt;
-  }
   function playScene(currentScene,incomingProduct){
    const products=Scripts.sceneProducts(currentScene).flatMap(({name,qty})=>Array.from({length:qty},()=>({name})));
    const incomingName=Scripts.productName(incomingProduct);
@@ -797,13 +843,71 @@ function startNight(){
     if(next)playScene(next,answer.addProduct);
     else takeOrder();
    };
-   const prompt=storyLine(currentScene.jp,currentScene.cn||currentScene.jp);
+   const prompt=pair(currentScene.jp,currentScene.cn||currentScene.jp);
+   prompt.voice=storyVoice(p,currentScene.jp);
    const answers=offer?Scripts.saleAnswers(currentScene.answers):
     Scripts.storyAnswers(currentScene.answers).filter(a=>a.jp?.trim());
+   if(answers.length===1&&answers[0].defaultReply&&!answers[0].next&&!answers[0].addProduct){
+    pad([]);
+    speakAndContinue(prompt,()=>finish(answers[0]));
+    return;
+   }
    message(prompt);
    pad(answers.map(a=>[pair(a.jp,a.cn||a.jp),()=>finish(a),'choice']));
   }
   playScene(scene);
+ }
+
+ function trainGuest({dialogue,challenge,story_beat}){
+  stage('story',0);
+  const advance=pair('次へ','繼續');
+  const ordered=challenge.type==='sentence_order';
+  const options=ordered?challenge.tokens:challenge.options;
+  const words=new Map(options.map(option=>[option.id,option.text]));
+  const sequence=[];
+  function report(correct){
+   const solution=ordered?challenge.completed_sentence:words.get(challenge.correct_option);
+   const note=challenge.answer_note_zh;
+   const continueOrder=()=>{
+    if(!story_beat||story_beat==='無'){takeOrder();return}
+    message(pair(story_beat,story_beat),true);
+    pad([[advance,takeOrder,'choice']]);
+   };
+   message(pair((correct?'正解。':'正解は：')+'\n'+solution,
+    (correct?'答對了。':'正確答案：')+'\n'+solution+'\n'+note),true);
+   pad([[advance,continueOrder,'choice']]);
+  }
+  function question(){
+   const prompt=challenge.prompt_jp;
+   if(!ordered){
+    message(pair(prompt,prompt),true);
+    pad(options.map(({id,text})=>[pair(text,text),()=>report(id===challenge.correct_option),'choice']));
+    return;
+   }
+   let cursor=0,template='';
+   for(const id of challenge.correct_order){
+    const word=words.get(id),position=challenge.completed_sentence.indexOf(word,cursor);
+    if(position<0){template='';break}
+    template+=challenge.completed_sentence.slice(cursor,position)+'（　）';
+    cursor=position+word.length;
+   }
+   const sentence=template?template+challenge.completed_sentence.slice(cursor):challenge.sentence_template;
+   const selected=sequence.map(id=>words.get(id)).join('　')||'…';
+   message(pair(prompt+'\n'+sentence+'\n'+selected,prompt+'\n'+sentence+'\n'+selected),true);
+   const available=options.filter(({id})=>!sequence.includes(id));
+   const entries=available.map(({id,text})=>[pair(text,text),()=>{sequence.push(id);question()},'choice']);
+   if(sequence.length)entries.push([pair('一つ戻す','撤回上一項'),()=>{sequence.pop();question()},'choice']);
+   if(!available.length)entries.push([pair('確認','確認順序'),
+    ()=>report(sequence.every((id,i)=>id===challenge.correct_order[i])),'choice']);
+   pad(entries);
+  }
+  function line(index){
+   const row=dialogue[index];
+   if(!row){question();return}
+   message(pair(row.jp,row.zh||row.jp),row.speaker==='staff');
+   pad([[advance,()=>line(index+1),'choice']]);
+  }
+  line(0);
  }
 
  async function walkGuest(actor,leaving){
@@ -837,6 +941,32 @@ function startNight(){
   stage('reply',0);
   const c=current;
   c.order.filter(x=>!stock.has(x.name)).forEach((x,i)=>addItem(x,i));
+  if(c.turns){
+   pad([]);
+   let index=0;
+   function advance(){
+    const turn=c.turns[index++];
+    if(!turn){beginScan();return}
+    if(turn.impostor){
+     stage('impostor',0);
+     side(false);
+     root.classList.add('impostorAlert');
+     message(turn.prompt);
+     pad(shuf(turn.replies.map(reply=>[reply,()=>{
+      if(phase!=='impostor'||!notebook.hidden)return;
+      fault(pair('偽物への返答','回覆了偽人'),turn.prompt,reply,pair('偽物だ','是偽人'));
+      settle();
+     },'choice'])));
+     reportImpostor.focus();
+    }else if(turn.replies)ask(turn.prompt,turn.replies,turn.right,advance);
+    else{
+     pad([]);
+     speakAndContinue(turn.prompt,advance);
+    }
+   }
+   advance();
+   return;
+  }
   const prompt=pair(c.prompt.jp,c.prompt.cn);
   prompt.parts=[c.prompt.voice];
   if(c.kind!=='bill'){
@@ -861,6 +991,7 @@ function startNight(){
    return '<b data-cn="'+value+' 日圓">'+value+'円</b>';
   };
   stage('over',failed?clock%60:0);message(null);language(false);
+  root.classList.remove('impostorAlert');
   clearInterval(heatingTimer);activeMove?.();home();pad([]);Voices.stop();
   get('#paperKey .stub')?.remove();
   overlay.classList.add('nightResult');
@@ -874,7 +1005,7 @@ function startNight(){
    <p><span data-cn="本班營業額">今回の売上</span>${yen(turnover)}</p>
    <p><span data-cn="最高營業額">最高売上</span>${yen(best)}</p>
    <p><span data-cn="營業額紀錄">売上記録</span><b data-cn="${newRecord?'刷新紀錄！':'未刷新紀錄'}">${newRecord?'新記録！':'更新なし'}</b></p>
-   ${failed?'':'<button id="nextNight" data-cn="前往下一夜">次の夜へ</button>'}
+   ${failed||trainingNight?'':'<button id="nextNight" data-cn="前往下一夜">次の夜へ</button>'}
    <button id="againNight" data-cn="重玩今晚">今夜をやり直す</button>
    ${failed?'<button id="history" data-cn="錯誤明細" aria-expanded="false" aria-controls="records">ミスの詳細</button><div id="records" hidden></div>':''}</div>`;
   overlay.append(eye);
@@ -892,14 +1023,20 @@ function startNight(){
     records.hidden=!records.hidden;
     e.currentTarget.setAttribute('aria-expanded',String(!records.hidden));
    };
-  }else{
+  }else if(!trainingNight){
    get('#nextNight').onclick=()=>{storyState.day++;persistStory();begin()};
+  }else{
+   const ending=trainingNight.end_of_night;
+   const notes=document.createElement('article');
+   notes.textContent=[ending.event,...ending.review,ending.story_hook].filter(Boolean).join('\n');
+   get('#againNight').before(notes);
   }
   get('#againNight').onclick=begin;
  }
  async function begin(){
   if(phase==='preparing')return;
   phase='preparing';
+  scenarioPicker.parentElement.hidden=true;
   if(eye.parentElement===overlay)gameHeader.append(eye);
   setTurnover(0);
   overlay.classList.remove('nightResult','failed');
@@ -911,39 +1048,38 @@ function startNight(){
   let cast;
   try{cast=await CharacterLibrary.active()}catch(e){CharacterLibrary.fail(e);return}
   const nightName=storyState.day===1?'第一夜':'第 '+storyState.day+' 夜';
-  get('header span').textContent=nightName;
+  get('header span').textContent=trainingNight?.title||nightName;
   clerk=Voices.player();
+  if(guests)Voices.clear();
   guests=[];
-  Voices.clear();
+  let bank;
+  try{bank=await (await fetch('dialogues.json',{cache:'no-store'})).json()}catch{}
   try{
-   const roster=cast.map(person=>({person,options:(person.scripts||[]).filter(s=>
-    s.lines?.slice(0,3).filter(x=>x?.text).length===3)})).filter(entry=>entry.options.length);
+   const roster=cast.map(person=>({person,options:(person.scripts||[]).filter(Scripts.playable)})).filter(entry=>entry.options.length);
    if(!roster.length)throw Error('登場するお客様を1人以上選び、セリフを3つ保存してください。音声は任意です。');
    const last=new Map();
-   const guestsPerNight=6;
+   const guestsPerNight=trainingNight?roster.length:6;
    while(guests.length<guestsPerNight){
-    const order=shuf(roster);
-    if(!guests.length&&firstGuest){
+    const order=trainingNight?roster:shuf(roster);
+    if(!trainingNight&&!guests.length&&firstGuest){
      const first=order.findIndex(({person})=>person.id===firstGuest);
      if(first>0)order.unshift(...order.splice(first,1));
     }
     for(const {person,options} of order){
-     const key='night.lastScript.'+person.id;
+     const key='night.lastScript'+scenarioSuffix+'.'+person.id;
      if(!last.has(key)){
       try{last.set(key,localStorage.getItem(key))}catch{last.set(key,null)}
      }
      const choices=options.filter(s=>s.id!==last.get(key));
      const s=rnd(choices.length?choices:options);
      last.set(key,s.id);
-     guests.push({...Scripts.bind(s,person,clerk),person,historyKey:key,scriptId:s.id});
+     guests.push({...Scripts.bind(s,person,clerk,bank),person,historyKey:key,scriptId:s.id});
      if(guests.length===guestsPerNight)break;
     }
    }
   }catch(e){CharacterLibrary.fail(e);return}
-  try{
-   const data=await (await fetch('dialogues.json',{cache:'no-store'})).json();
-   for(const guest of guests)drawReplies(guest,data.玩家回話);
-  }catch{ /* Keep the built-in choices when the dialogue file is unavailable. */ }
+  preloadGuest(guests[0],0);
+  Voices.preload(guests[0].calls[1]);
   setupStock();overlay.hidden=true;closeBook.hidden=false;
   notebookMode(false);arrive();
  }

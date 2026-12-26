@@ -142,13 +142,19 @@ window.VoiceEditor=(()=>{
   forGuest:(id,saved)=>personId===id?guest:drafts.get(id)||Voices.normalize(saved),
   lock:lockControls,
   busy:id=>[...jobs.values()].some(job=>job.guestId===id),
+  hasJobs:()=>jobs.size>0,
+  loadScenario(){
+   drafts.clear();
+   player=Voices.player();
+   savedPlayer=JSON.stringify(player);
+  },
   id:()=>personId,
   read:()=>guest,
   saved:id=>drafts.set(id,guest),
   playerChanged:()=>JSON.stringify(player)!==savedPlayer,
   async savePlayer(){
    const voice=structuredClone(player);
-   await Voices.prepare(Scripts.playerLines(voice),()=>{});
+   if(!CharacterLibrary.filename)await Voices.prepare(Scripts.playerLines(voice),()=>{});
    await Voices.save(voice);
    savedPlayer=JSON.stringify(voice);
   },

@@ -90,7 +90,10 @@ window.ScriptEditor=(()=>{
    audioCheck=setTimeout(async()=>{
     try{
      const voice={...VoiceEditor.forGuest(p.id,p.voice),owner:'guest:'+p.id};
-     const texts=list.flatMap(script=>script.lines?.slice(0,3).map(line=>line?.text?.trim())||[]);
+     const texts=list.flatMap(script=>[
+      ...Scripts.guestLines(script),
+      ...script.lines.filter(line=>Scripts.isSpokenQuestion(script,line))
+     ].map(line=>line.text?.trim()));
      const lines=[...new Set(texts.filter(Boolean))].map(text=>({...voice,text}));
      const available=await Promise.all(lines.map(line=>Voices.available(line)));
      if(version!==checkVersion)return;
@@ -172,7 +175,9 @@ window.ScriptEditor=(()=>{
     const products=selection.filter(item=>item.name);
     if(!products.length)return;
     Scripts.setOrder(script,products);
-    field.value=script.lines[0].text;listen.disabled=jobs.has(p.id)||!field.value.trim();
+    if(field){
+     field.value=Scripts.guestLines(script)[0].text;listen.disabled=jobs.has(p.id)||!field.value.trim();
+    }
     dirty();
    }
    function select(label,values,value){
@@ -242,10 +247,32 @@ window.ScriptEditor=(()=>{
     };
     details.append(summary);
     const body=document.createElement('div');body.className='writerBody';
-    for(const [i,label] of labels.entries()){
+    function dialogueField(line,label){
+     const row=document.createElement('label'),field=document.createElement('textarea');
+     row.className='dailyRequirement scriptLine';
+     field.lang='ja';field.rows=2;field.maxLength=180;field.required=true;
+     field.value=line.text;
+     field.onchange=()=>{
+      const text=field.value.trim();
+      if(!text){field.value=line.text;return}
+      if(text===line.text)return;
+      line.text=text;
+      delete line.cn;
+      dirty();
+     };
+     row.append(label,field);body.append(row);
+    }
+    const answerLabel=line=>line.correct?'正確選項':'錯誤選項';
+    const scripted=Scripts.hasQuestions(script);
+    if(scripted){
+     if(script.kind!=='bill')productEditor(body,script);
+     for(const line of script.lines)
+      dialogueField(line,line.type==='que'?'顧客問句':line.type==='ans'?answerLabel(line):'顧客台詞');
+    }
+    for(const [i,label] of (scripted?[]:labels).entries()){
      const row=document.createElement('div');row.className='scriptLine';
      const field=document.createElement('textarea');field.lang='ja';field.rows=2;field.maxLength=180;
-     field.value=script.lines?.[i]?.text||'';field.placeholder=label;field.setAttribute('aria-label',label);
+     field.value=Scripts.guestLines(script)[i]?.text||'';field.placeholder=label;field.setAttribute('aria-label',label);
      const listen=button('▶',async()=>{
       const text=field.value.trim();
       if(!text)return;
@@ -277,7 +304,7 @@ window.ScriptEditor=(()=>{
        if(manual)script.manualOrderLine=true;
        else delete script.manualOrderLine;
       }
-      (script.lines??=[])[i]={text:field.value,player:false};
+      Scripts.setGuestLine(script,i,field.value);
       if(requirement){
        Scripts.syncRequirements(script);
        requirement.checked=i===1?script.bag:script.receipt;
@@ -309,6 +336,8 @@ window.ScriptEditor=(()=>{
      row.append(field,reselection,listen);body.append(row,picker);
      if(i===0&&script.kind!=='bill')productEditor(body,script,field,listen);
     }
+    if(!scripted)for(const line of script.lines||[])
+     if(line.type==='ans')dialogueField(line,answerLabel(line));
     details.append(body);
     const handle=button('⠿',null,'排序對話 '+(index+1));handle.className='writerDrag secondary';
     const remove=button('×',()=>{list.splice(index,1);opened.delete(script.id);redraw()},'移除對話 '+(index+1));
@@ -325,11 +354,13 @@ window.ScriptEditor=(()=>{
   const saved=p.scripts||[];
   p.scripts=structuredClone(draft);
   for(const script of p.scripts){
+   if(Scripts.hasQuestions(script))continue;
    const original=saved.find(s=>s.id===script.id);
    if(original&&JSON.stringify(script.lines)===JSON.stringify(original.lines))continue;
-   const lines=labels.map((_,i)=>script.lines?.[i]?.text?.trim());
+   const guests=Scripts.guestLines(script);
+   const lines=labels.map((_,i)=>guests[i]?.text?.trim());
    if(lines.some(text=>!text))throw Error('請填寫每組對話的三句客人台詞。');
-   script.lines=lines.map(text=>({text,player:false}));
+   lines.forEach((text,i)=>Scripts.setGuestLine(script,i,text));
    Scripts.fill(script,p);
   }
   return snapshot;
@@ -337,5 +368,6 @@ window.ScriptEditor=(()=>{
  function saved(id,snapshot){
   if(snapshot===JSON.stringify(drafts.get(id)))drafts.delete(id);
  }
- return {panel,sortable,play,withVoiceJob,apply,saved,changed:id=>drafts.has(id),busy:id=>jobs.has(id)};
+ function clearDrafts(){drafts.clear();expanded.clear()}
+ return {panel,sortable,play,withVoiceJob,apply,saved,clearDrafts,changed:id=>drafts.has(id),hasDrafts:()=>drafts.size>0,busy:id=>jobs.has(id),hasJobs:()=>jobs.size>0};
 })();

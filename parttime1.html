@@ -631,14 +631,17 @@ uid=0;addEventListener('resize',()=>{if($('cp'))cable()});
 <script src="library.js"></script><script src="voices.js"></script><script src="night.js"></script>
 <script>
 const layout=matchMedia('(orientation: portrait)');
-const nightMode=new URLSearchParams(location.search).has('portrait')||layout.matches;
-if(nightMode)startNight();
-else newRound();
-if(!new URLSearchParams(location.search).has('portrait')){
- layout.addEventListener('change',e=>{
-  if(e.matches&&!document.body.classList.contains('vertical'))startNight();
- });
-}
+const portrait=new URLSearchParams(location.search).has('portrait');
+CharacterLibrary.init().then(()=>{
+ if(CharacterLibrary.trainingNight){startNight();return}
+ if(portrait||layout.matches)startNight();
+ else newRound();
+ if(!portrait){
+  layout.addEventListener('change',e=>{
+   if(e.matches&&!document.body.classList.contains('vertical'))startNight();
+  });
+ }
+}).catch(CharacterLibrary.fail);
 </script>
 </body>
 </html>
