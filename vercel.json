@@ -1,8 +1,10 @@
 {
+  "buildCommand": "node server/build-web.cjs",
+  "outputDirectory": ".vercel-static",
   "redirects": [
     {
       "source": "/",
-      "destination": "/parttime1.html?portrait=1",
+      "destination": "/home.html",
       "permanent": false
     }
   ]
