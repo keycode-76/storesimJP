@@ -295,21 +295,18 @@ function mkC(type,id,options={}){
 }
 
 /* ---------- 畫面 ---------- */
-const productImages=new Map();
-function registerProducts(group,names){
- names.forEach((name,i)=>productImages.set(name,{group,src:'item/'+group+'_'+String(i+1).padStart(4,'0')+'.png'}));
-}
-registerProducts('bottel',['緑茶','飲料水']);
-registerProducts('item',ITEM.map(([name])=>name));
-registerProducts('itemCold',ITEM_COLD.map(([name])=>name));
-registerProducts('itemHot',HOT.map(([name])=>name));
-registerProducts('itemL',['レジ袋','筆記本','小牛皮紙袋','透明塑膠袋','レシート','申込用紙','払込票','チケット','弁当','パスタ','グラタン']);
+const supplyImages=new Map(['レジ袋','筆記本','小牛皮紙袋','透明塑膠袋','レシート','申込用紙','払込票','チケット']
+ .map((name,index)=>[name,{group:'itemL',src:'item/itemL_'+String(index+1).padStart(4,'0')+'.png'}]));
 function productImage(name){
- return productImages.get(/^\d+番$/.test(name)?'たばこ':name.split('\n')[0]);
+ const product=productsByName.get(/^\d+番$/.test(name)?CIGARETTE[0]:name);
+ return product?{group:productImageGroups[product.category],src:product.image}:supplyImages.get(name.split('\n')[0]);
 }
 function productArt(name){
  const art=productImage(name);
- return art?'<img class="productArt" draggable="false" alt="" src="'+art.src+'">':'';
+ if(!art)return '';
+ const image=document.createElement('img');
+ image.className='productArt';image.draggable=false;image.alt='';image.src=art.src;
+ return image.outerHTML;
 }
 function build(){
  $('scene').innerHTML=`<div id="bg" class="blk"></div><div class="actor" id="actor" aria-hidden="true"><div class="lay sil blk"><canvas class="customer-frame"></canvas></div><div class="lay pic blk"><canvas class="customer-frame"></canvas></div></div><div id="desk" class="blk"></div>
@@ -641,27 +638,12 @@ async function newRound(){
 }
 uid=0;addEventListener('resize',()=>{if($('cp'))cable()});
 </script>
-<script src="library.js"></script><script src="voices.js"></script><script src="night.js"></script>
+<script src="library.js"></script><script src="voices.js"></script><script src="night-schedule.js"></script><script src="night.js"></script>
 <script>
-const layout=matchMedia('(orientation: portrait)');
-const portrait=new URLSearchParams(location.search).has('portrait');
-function openGame(scenarioChosen=false){
- if(scenarioChosen||CharacterLibrary.trainingNight){startNight();return}
- if(portrait||layout.matches)startNight();
- else{$('stage').hidden=false;newRound()}
- if(!portrait){
-  layout.addEventListener('change',e=>{
-   if(e.matches&&!document.body.classList.contains('vertical'))startNight();
-  });
- }
-}
 async function launchGame(){
- const scenarios=await CharacterLibrary.gameScenarios().catch(()=>[]);
- if(!scenarios.length){
-  await CharacterLibrary.init();
-  openGame();
-  return;
- }
+ await loadItems();
+ const scenarios=await CharacterLibrary.gameScenarios();
+ if(!scenarios.length)throw Error('劇本資料夾沒有可玩的 JSON，請先在「題庫整理」儲存劇本。');
  const form=$('scenarioStart'),picker=$('gameScenario'),enter=$('enterScenario'),status=$('scenarioStartStatus');
  picker.replaceChildren(new Option('請選擇劇本',''),...scenarios.map(({id,name})=>new Option(name,id)));
  picker.options[0].disabled=true;
@@ -681,7 +663,7 @@ async function launchGame(){
   }
   history.replaceState(history.state,'',CharacterLibrary.url(location.href));
   form.hidden=true;
-  openGame(true);
+  startNight();
  };
  form.hidden=false;
  picker.focus();

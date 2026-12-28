@@ -1,6 +1,6 @@
 """Loopback-only bridge for the character editor and night shift."""
 from japanese_reading import reading
-import time, hashlib, http.server, json, math, os, pathlib, re, shutil, subprocess, tempfile, threading, unicodedata, uuid
+import time, hashlib, http.server, json, math, os, pathlib, re, shutil, subprocess, sys, tempfile, threading, unicodedata, uuid
 import urllib.parse, urllib.request, webbrowser
 
 P=pathlib.Path
@@ -9,7 +9,10 @@ project=P(__file__).resolve().parent
 assets=project/'storesimJP-main' if not (project/'characters').is_dir() and (project/'storesimJP-main'/'characters').is_dir() else project
 library=assets/'characters'
 library.mkdir(exist_ok=True)
-scenarios=library/'scenarios'
+scenarios=assets/'scenarios' if (assets/'scenarios').is_dir() else library/'scenarios'
+body_dir=assets/'body' if (assets/'body').is_dir() else library/'body'
+original_audio=assets/'audio' if (assets/'audio').is_dir() else library/'audio'
+character_table=library/'characters.json'
 original_name='原始劇本'
 scenario_paths={}
 db_lock=threading.Lock()
@@ -27,11 +30,36 @@ def linked_audio(people):
                 if answer.get('addProduct'):
                     yield 'guest:'+p['id'],(answer.get('returnText') or '見つかりました。').strip()
         for script in p.get('scripts',[]):
-            for line in script.get('lines',[]):
-                if not line or not line.get('text'):continue
+            if script.get('qtype') in ('choice','truefalse'):
+                if script.get('topic')=='listening' and isinstance(script.get('group'),str):
+                    yield 'guest:'+p['id'],script['group'].strip()
+                elif script.get('qtype')=='choice':
+                    for question in (script.get('list') or [script]):
+                        prompts=question.get('qns',[]) if isinstance(question,dict) else []
+                        if isinstance(prompts,list) and prompts and all(isinstance(line,str) for line in prompts):
+                            yield 'guest:'+p['id'],'\n'.join(prompts).strip()
+                continue
+            prompts=script.get('qns')
+            if isinstance(prompts,list):
+                for prompt in prompts:
+                    if isinstance(prompt,str) and prompt:yield 'guest:'+p['id'],prompt.strip()
+                continue
+            lines=script.get('lines',[])
+            questions=script.get('questions')
+            question_type=script.get('questionType','checkout')
+            spoken=question_type in ('grammar','vocabulary','comprehension')
+            for index,line in enumerate(lines):
+                if not line:continue
+                if 'qns' in line:
+                    question=(index in questions if isinstance(questions,list) else
+                              question_type not in (None,'checkout') and index+1<len(lines)
+                              and isinstance(lines[index+1],dict) and 'ans' in lines[index+1])
+                    if (not question or spoken) and isinstance(line['qns'],str) and line['qns']:
+                        yield 'guest:'+p['id'],line['qns'].strip()
+                    continue
+                if not line.get('text'):continue
                 kind=line.get('type')
-                spoken_question=kind=='que' and script.get('questionType') in ('grammar','vocabulary','comprehension')
-                if spoken_question or (not kind and not line.get('player')):
+                if (kind=='que' and spoken) or (not kind and not line.get('player')):
                     yield 'guest:'+p['id'],line['text'].strip()
 
 def clean_removed(before,after,root):
@@ -68,20 +96,24 @@ def load_scenarios():
     scenarios.mkdir(exist_ok=True)
     original=scenarios/(original_name+'.json')
     legacy=library/'roster.json'
-    if not original.exists() and legacy.is_file():atomic(original,legacy.read_bytes())
-    paths={'':original}
+    paths={'':legacy if not original.exists() and legacy.is_file() else original}
     used={name_key(original_name)}
     for path in sorted(scenarios.glob('*.json')):
         used.add(name_key(path.stem))
         if path==original or path.is_symlink() or not path.is_file():continue
-        state=read_roster(path)
-        if not isinstance(state,dict):continue
+        try:state=read_roster(path)
+        except (OSError,ValueError):continue
+        if not isinstance(state,dict) or 'questions' in state:continue
         scenario=state.get('scenarioId')
         if isinstance(scenario,str) and re.fullmatch(r'[0-9a-f]{32}',scenario):paths[scenario]=path
     for path in sorted(scenarios.glob('*/roster.json')):
         scenario=path.parent.name
         if scenario in paths or not re.fullmatch(r'[0-9a-f]{32}',scenario) or path.parent.is_symlink():continue
-        state=read_roster(path)
+        try:state=read_roster(path)
+        except (OSError,ValueError):continue
+        if scenarios!=library/'scenarios':
+            if isinstance(state,dict):paths[scenario]=path
+            continue
         base=state.get('name')
         if not valid_scenario_name(base):base='劇本副本'
         name=base
@@ -110,13 +142,115 @@ def long_path(path):
     return P('\\\\?\\'+absolute)
 
 def scenario_audio(scenario):
-    return long_path(scenarios/scenario if scenario else library)/'audio'
+    return long_path(scenarios/scenario/'audio' if scenario else original_audio)
 
 class ScenarioNameError(ValueError):
     pass
 
 class ScenarioCopyError(OSError):
     pass
+
+def is_question_bank(data):
+    def has_questions(row):
+        if not isinstance(row,dict) or row.get('qtype') not in ('choice','truefalse') or not isinstance(row.get('topic'),str):
+            return False
+        children=row.get('list',[row])
+        return isinstance(children,list) and bool(children) and all(
+            isinstance(child,dict) and isinstance(child.get('qns'),list) and bool(child['qns'])
+            for child in children)
+    return isinstance(data,list) and bool(data) and all(has_questions(row) for row in data)
+
+def has_playable_people(people):
+    def has_script(script):
+        if not isinstance(script,dict):return False
+        if is_question_bank([script]):return True
+        prompts=script.get('qns')
+        if isinstance(prompts,list):
+            return len(prompts)>=3 and all(isinstance(text,str) and text.strip() for text in prompts[:3])
+        lines=script.get('lines')
+        if not isinstance(lines,list):return False
+        guests=[line.get('qns',line.get('text')) for line in lines if isinstance(line,dict)
+                and 'ans' not in line and not line.get('type') and not line.get('player')]
+        spoken=[text for text in guests if isinstance(text,str) and text.strip()]
+        implicit=script.get('questionType') not in (None,'checkout') and any(
+            isinstance(line,dict) and 'qns' in line and isinstance(after,dict) and 'ans' in after
+            for line,after in zip(lines,lines[1:]))
+        return len(spoken)>=3 or bool(spoken) and (
+            bool(script.get('questions')) or implicit or any(isinstance(line,dict) and line.get('type')=='que' for line in lines))
+    return isinstance(people,list) and any(
+        isinstance(person,dict) and person.get('active') is True
+        and isinstance(person.get('scripts'),list) and any(has_script(script) for script in person['scripts']) for person in people)
+
+def game_scenarios():
+    catalog={}
+    paths=sorted(scenarios.glob('*.json'))
+    original=scenarios/(original_name+'.json')
+    legacy=library/'roster.json'
+    if original not in paths and legacy.is_file():paths.insert(0,legacy)
+    for path in paths:
+        if path.is_symlink() or not path.is_file():continue
+        try:content=read_roster(path)
+        except (OSError,ValueError):continue
+        if isinstance(content,dict):
+            if not is_question_bank(content.get('questions')) and not has_playable_people(content.get('people')):continue
+        elif not is_question_bank(content) and not has_playable_people(content):
+            continue
+        scenario=content.get('scenarioId') if isinstance(content,dict) else None
+        if path in (original,legacy):scenario=''
+        elif not isinstance(scenario,str) or not re.fullmatch(r'[0-9a-f]{32}',scenario) or scenario in catalog:
+            scenario='file:'+path.name
+        catalog[scenario]=(path,content)
+    return catalog
+
+def game_library(action,data):
+    with db_lock:
+        if action=='/save-question-bank':
+            questions=data.get('questions')
+            if not is_question_bank(questions):raise ScenarioNameError('請提供題庫 JSON 陣列。')
+            name=data.get('name')
+            name=name.strip() if isinstance(name,str) else ''
+            if not valid_scenario_name(name):raise ScenarioNameError('請輸入有效的劇本名稱（1 到 60 字）。')
+            scenarios.mkdir(exist_ok=True)
+            if name_key(name)==name_key(original_name) or any(name_key(path.stem)==name_key(name) for path in scenarios.glob('*.json')):
+                raise ScenarioNameError('已有同名劇本，請換一個名稱。')
+            scenario=uuid.uuid4().hex
+            metadata=data.get('bank')
+            bank={field:metadata[field].strip() for field in ('kind','detail','year')
+                  if isinstance(metadata,dict) and isinstance(metadata.get(field),str) and metadata[field].strip()}
+            saved={'name':name,'scenarioId':scenario,'bank':bank,'questions':questions}
+            atomic(scenarios/(name+'.json'),json.dumps(saved,ensure_ascii=False,indent=2).encode('utf8'))
+            return {'id':scenario,'name':name}
+        catalog=game_scenarios()
+        if action=='/game-scenarios':
+            return [{'id':scenario,'name':path.stem if scenario else original_name}
+                    for scenario,(path,_) in catalog.items()]
+        entry=catalog.get(data.get('scenario'))
+        if entry is None:raise ScenarioNameError('找不到選取的劇本。')
+        path,content=entry
+        if action=='/update-game-scenario':
+            if data.get('expected')!=content:raise ScenarioNameError('劇本已被修改，請重新載入。')
+            saved=data.get('content')
+            if not isinstance(saved,(dict,list)):raise ScenarioNameError('劇本格式有誤。')
+            previous=content if isinstance(content,dict) else {}
+            current=saved if isinstance(saved,dict) else {}
+            if previous.get('scenarioId')!=current.get('scenarioId'):
+                raise ScenarioNameError('劇本識別碼有誤。')
+            bank=is_question_bank(previous.get('questions',content))
+            if bank and not is_question_bank(current.get('questions',saved)):
+                raise ScenarioNameError('請補齊題型、主題和問句。')
+            if not bank and not has_playable_people(current.get('people',saved)):
+                raise ScenarioNameError('劇本至少需要一位有可用對話的角色。')
+            added=scenario_character_ids(saved)-scenario_character_ids(content)
+            if added and not added.issubset(read_character_profiles()):
+                raise ScenarioNameError('請先在角色頁儲存新角色。')
+            atomic(path,json.dumps(saved,ensure_ascii=False,indent=2).encode('utf8'))
+            return {'content':saved}
+        translation=scenarios/'CH'/path.name
+        chinese=None
+        if not translation.parent.is_symlink() and translation.is_file() and not translation.is_symlink():
+            try:chinese=read_roster(translation)
+            except (OSError,ValueError):pass
+        return {'content':content,'translation':chinese}
 
 def create_scenario(state,name,source=None):
     name=name.strip() if isinstance(name,str) else ''
@@ -144,6 +278,55 @@ def create_scenario(state,name,source=None):
     scenario_paths[scenario]=database
     return {'id':scenario,'state':{**saved,'scenarios':scenario_list()}}
 
+def valid_character(character):
+    if not isinstance(character,dict):return False
+    look=character.get('look')
+    valid_look=isinstance(look,dict) or (
+        isinstance(look,list) and len(look)==8 and all(type(value) is int for value in look))
+    return (valid_look and isinstance(character.get('id'),str) and bool(character['id'])
+            and isinstance(character.get('name'),str) and isinstance(character.get('active'),bool))
+
+def scenario_character_ids(content):
+    metadata=content if isinstance(content,dict) else {}
+    rows=content if isinstance(content,list) else metadata.get('questions',metadata.get('people',[]))
+    ids={row.get('character') for row in rows if isinstance(row,dict) and isinstance(row.get('character'),str)}
+    stories=metadata.get('stories')
+    if isinstance(stories,dict):ids.update(stories)
+    return ids
+
+def read_character_profiles():
+    current=read_roster(character_table) if character_table.exists() else {}
+    if not isinstance(current,dict):raise ScenarioNameError('共用角色表格式有誤。')
+    return current
+
+def character_profiles(action,data):
+    if action=='/character-profiles':
+        with db_lock:return read_character_profiles()
+    incoming=data.get('characters')
+    if not isinstance(incoming,dict) or action=='/import-characters' and not incoming:
+        raise ScenarioNameError('請選擇角色 JSON。')
+    for character_id,profile in incoming.items():
+        if not isinstance(profile,dict) or not valid_character({**profile,'id':character_id,'active':True}):
+            raise ScenarioNameError('角色 JSON 有無效的名稱、ID 或外觀。')
+        if not isinstance(profile.get('voice'),list) or len(profile['voice'])!=5:
+            raise ScenarioNameError('角色的 voice 必須有五個設定值。')
+    with db_lock:
+        current=read_character_profiles()
+        profiles={character_id:{field:profile[field] for field in ('name','look','voice')}
+                  for character_id,profile in incoming.items()}
+        if action=='/save-characters':
+            if data.get('expected')!=current:
+                raise ScenarioNameError('角色表已被修改，請重新載入。')
+            removed=current.keys()-profiles.keys()
+            if removed and any(removed & scenario_character_ids(content) for _,content in game_scenarios().values()):
+                raise ScenarioNameError('這位角色仍被劇本使用。')
+            atomic(character_table,json.dumps(profiles,ensure_ascii=False,indent=2).encode('utf8'))
+            return profiles
+        added={character_id:profile for character_id,profile in profiles.items() if character_id not in current}
+        if added:
+            atomic(character_table,json.dumps({**current,**added},ensure_ascii=False,indent=2).encode('utf8'))
+        return {'added':len(added),'skipped':len(incoming)-len(added)}
+
 def roster(action,data):
     with db_lock:
         list_scenarios=action=='/library' and data.get('editor')
@@ -164,7 +347,7 @@ def roster(action,data):
             raise ValueError('角色名單已有變更，請重新載入')
         if action in ('/migrate','/people') or (action=='/player' and 'people' in data):
             people=data['people']
-            if not isinstance(people,list) or any(not isinstance(c.get('id'),str) or not c['id'] or not isinstance(c.get('look'),dict) or not isinstance(c.get('name'),str) or not isinstance(c.get('active'),bool) for c in people):raise ValueError()
+            if not isinstance(people,list) or any(not valid_character(c) for c in people):raise ValueError()
             if len({c['id'] for c in people})!=len(people):raise ValueError()
             state['people']=people
         if action in ('/migrate','/player'):
@@ -176,8 +359,12 @@ def roster(action,data):
         return state
 api='http://127.0.0.1:8080/v1/'
 origin='http://127.0.0.1:8765'
-files={'dialogues.json','scripts.js','script-editor.js','library.js','random.html','parttime1.html','editor.js','cast.js','voices.js','voice-editor.js','voice.css','night.js','night.css','backgroung.jpeg','background/1.jpeg'}
-files.update(p.relative_to(assets).as_posix() for p in (library/'body').glob('*.png'))
+files={'items.json','dialogues.json','scripts.js','script-editor.js','library.js','random.html','parttime1.html','editor.js','cast.js','voices.js','voice-editor.js','voice.css','simuu.css','simuu.js','night.js','night-schedule.js','night.css','backgroung.jpeg','background/1.jpeg','characters/characters.json'}
+body_files={'characters/body/'+path.name:path for path in body_dir.glob('*.png') if path.is_file() and not path.is_symlink()}
+files.update(body_files)
+files.update(f'night-assets/{name}.png' for name in ('eye','mouth','hand_l','hand_r'))
+example_files={'characters/scenarios/example.json','characters/scenarios/CH/example.json'}
+files.update(example_files)
 lock=threading.Lock()
 progress={}
 def update(job,percent,label):
@@ -190,8 +377,15 @@ def key(data):
     return hashlib.sha256(json.dumps(data,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 # Normalize final speech only, after any rate or pitch changes.
 loudness_version='ebu-r128-v1'
+def ffmpeg_path():
+    executable=shutil.which('ffmpeg')
+    if executable:return executable
+    homebrew=P('/opt/homebrew/bin/ffmpeg')
+    if sys.platform=='darwin' and homebrew.is_file():return str(homebrew)
+    raise ScenarioNameError('找不到 FFmpeg。請安裝 FFmpeg，並將它加入 PATH。')
+
 def level_audio(source,dest):
-    subprocess.run(['/opt/homebrew/bin/ffmpeg','-nostdin','-loglevel','error','-y',
+    subprocess.run([ffmpeg_path(),'-nostdin','-loglevel','error','-y',
                     '-i',str(source),'-af','loudnorm=I=-16:TP=-1.5:LRA=7',
                     '-ar','44100','-ac','1','-c:a','pcm_s16le',str(dest)],
                    check=True,timeout=45)
@@ -226,12 +420,14 @@ def make(data):
     scenario=data.get('scenario','')
     with db_lock:
         if not scenario_paths:load_scenarios()
-        if scenario not in scenario_paths:raise ValueError()
+        if scenario not in scenario_paths:
+            if not isinstance(scenario,str) or not re.fullmatch(r'[0-9a-f]{32}',scenario) or scenario not in game_scenarios():
+                raise ValueError()
     folder=scenario_audio(scenario)/('player' if owner=='player' else key(owner))
     # Stable path per character and rendered sentence, regardless of seed or pitch.
     out=folder/(key(text)+'.wav')
     stamp=out.with_suffix('.json')
-    native_male=data.get('gender')=='male' and not ref
+    native_male=sys.platform=='darwin' and data.get('gender')=='male' and not ref
     speaker=data.get('maleVoice','Reed')
     if speaker not in ('Reed','Eddy','Rocko','Grandpa'):raise ValueError('無效的日文男聲')
     signature=key([f'mac-ja-{speaker}-v1',pronunciation,pitch,rate]) if native_male else key([req,pitch,rate])
@@ -249,6 +445,7 @@ def make(data):
                 if hashlib.sha256(content).hexdigest()==info.get('digest'):return content
         return None
     hit=existing()
+    if data.get('cached') and data.get('probe'):return b'1' if hit else None
     if hit or data.get('cached'):return hit
     folder.mkdir(parents=True,exist_ok=True)
     legacy=cache/(signature+'.wav')
@@ -279,7 +476,7 @@ def make(data):
                 update(job,80,'處理音調與語速')
                 factor=2**(pitch/12)
                 filters=f'aresample=44100,asetrate={round(44100*factor)},aresample=44100,atempo={math.sqrt(rate/factor)},atempo={math.sqrt(rate/factor)}'
-                subprocess.run(['/opt/homebrew/bin/ffmpeg','-loglevel','error','-y','-i',str(raw),'-af',filters,str(temp_path)],check=True,timeout=30)
+                subprocess.run([ffmpeg_path(),'-loglevel','error','-y','-i',str(raw),'-af',filters,str(temp_path)],check=True,timeout=30)
             update(job,90,'統一配音響度')
             leveled=tmp/'leveled.wav'
             content=level_audio(temp_path,leveled)
@@ -293,23 +490,39 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
     def send_head(self):
         path=urllib.parse.urlsplit(self.path).path
-        static_root=assets if path.startswith(('/item/','/background/','/characters/body/')) else project
+        if path=='/':
+            self.send_response(302)
+            self.send_header('Location','/random.html')
+            self.send_header('Content-Length','0')
+            self.end_headers()
+            return
+        if path=='/favicon.ico':
+            self.send_response(204)
+            self.end_headers()
+            return
+        static_root=assets if path.startswith(('/item/','/background/')) else project
+        alias=body_files.get(path[1:])
+        if path=='/characters/characters.json':alias=character_table
+        if path[1:] in example_files:alias=scenarios/path.removeprefix('/characters/scenarios/')
         item_png=(
             re.fullmatch(r'/item/[A-Za-z0-9_-]+\.png',path)
             and (static_root/path[1:]).resolve().parent==static_root/'item'
         )
-        audio_wav=re.fullmatch(r'/characters/(?:scenarios/[0-9a-f]{32}/)?audio/(?:player|[0-9a-f]{64})/[0-9a-f]{64}\.wav',path)
+        audio_wav=re.fullmatch(r'/characters/(?:scenarios/([0-9a-f]{32})/)?audio/((?:player|[0-9a-f]{64})/[0-9a-f]{64}\.wav)',path)
         if audio_wav:
-            static_root=long_path(assets)
-            target=static_root/path[1:]
+            target=scenario_audio(audio_wav[1] or '')/audio_wav[2]
             if target.resolve()!=target or not target.is_file():
                 self.send_error(404);return
+            alias=target
         if path[1:] not in files and not item_png and not audio_wav:
             self.send_error(404);return
-        previous=self.directory
-        self.directory=str(static_root)
+        previous,original_path=self.directory,self.path
+        if alias is not None:
+            self.directory=str(alias.parent)
+            self.path='/'+urllib.parse.quote(alias.name)
+        else:self.directory=str(static_root)
         try:return super().send_head()
-        finally:self.directory=previous
+        finally:self.directory,self.path=previous,original_path
     def do_POST(self):
         if self.headers.get('Origin')!=origin or self.headers.get('Host')!='127.0.0.1:8765' or self.headers.get_content_type()!='application/json':
             self.send_error(403);return
@@ -321,6 +534,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if self.path in ('/library','/migrate','/people','/player','/copy-scenario','/new-scenario'):
                 result=json.dumps(roster(self.path,data),ensure_ascii=False).encode()
                 mime='application/json'
+            elif self.path in ('/game-scenarios','/game-scenario','/save-question-bank','/update-game-scenario'):
+                result=json.dumps(game_library(self.path,data),ensure_ascii=False).encode()
+                mime='application/json'
+            elif self.path in ('/import-characters','/character-profiles','/save-characters'):
+                result=json.dumps(character_profiles(self.path,data),ensure_ascii=False).encode()
+                mime='application/json'
             elif self.path=='/progress':
                 state=progress.get(data.get('job'),(0,2,'送出請求'))
                 result=json.dumps(state[1:]).encode()
@@ -330,7 +549,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     result=json.dumps(json.load(f).get('reference_ids',[])).encode()
                 mime='application/json'
             elif self.path=='/speak':
-                result=make(data);mime='audio/wav'
+                result=make(data);mime='application/octet-stream' if data.get('probe') else 'audio/wav'
             else:self.send_error(404);return
         except ScenarioNameError as error:
             status=400

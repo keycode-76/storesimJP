@@ -7,20 +7,40 @@ body.vertical{background:#080c11;height:100dvh;overflow:hidden}
 #night button:disabled{cursor:default;opacity:.48}
 #night button:active:enabled{translate:0 2px}
 #night .shop{position:absolute;inset:0 0 33.333%;overflow:hidden}
+#night .shopShade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#night .shutter{
+ position:absolute;inset:0;pointer-events:none;
+ background:
+  radial-gradient(circle at 1.8cqw 2.1cqh,#181c20 0 .35cqw,transparent .4cqw) 0 0/24cqw 5cqh,
+  repeating-linear-gradient(90deg,#242a30 0 1.4cqw,transparent 1.4cqw 98.6cqw,#242a30 98.6cqw 100cqw),
+  repeating-linear-gradient(#21262b 0 .5cqh,#838b91 .5cqh 1.1cqh,#606970 1.1cqh 4cqh,#3c444a 4cqh 5cqh);
+ border-bottom:1.15cqh solid #252b30;
+ box-shadow:inset 0 -.45cqh #a1a8ab
+}
 #night .guest{position:absolute;inset:8% 0 -5%;scale:1.6;translate:0 30cqh;transform-origin:center bottom}
+#night .guest:not(.standing){filter:brightness(0)}
 #night .guest .customer-frame{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+#night .guest .failureFace{position:absolute;inset:0}
+#night .failureScene{position:absolute;inset:0;z-index:15;overflow:hidden;pointer-events:none}
+#night .failureHand{position:absolute;top:9cqh;width:64cqw}
+#night .failureHand.left{left:-12cqw;transform-origin:30% 38%}
+#night .failureHand.right{right:-12cqw;transform-origin:70% 38%}
+#night .blackout{position:absolute;inset:0;background:#000;opacity:0}
 #night .guest.walking{animation:guest-step .45s ease-in-out infinite alternate}
 @keyframes guest-step{to{margin-bottom:1.2cqh}}
-#night.readingMode .guest{filter:brightness(0)}
 #night .goods-arriving{animation:goods-arrive .36s var(--goods-delay,0ms) ease-out both}
 @keyframes goods-arrive{from{translate:0 -12cqh;opacity:0}}
 #night .shiftClock{display:grid;gap:.25cqh;line-height:1.2}
+#night .shiftClock [data-difficulty="beginner"]{color:#fff}
+#night .shiftClock [data-difficulty="heavy"]{color:#ffe16a}
+#night .shiftClock [data-difficulty="nightmare"]{color:#ff7373}
 #night header{position:absolute;top:0;width:100%;padding:max(1.1cqh,env(safe-area-inset-top)) 4cqw 1cqh;display:flex;justify-content:space-between;align-items:center;z-index:3;font-size:4cqw;font-weight:bold;letter-spacing:.04em;text-shadow:0 1px 4px #000,0 1px 2px #000}
 #night .counter{position:absolute;top:66.6667%;height:11.1111%;width:100%;background:repeating-linear-gradient(90deg,#0000 0 24cqw,#0001 24cqw 24.4cqw),linear-gradient(#a7a09a,#d3cac1 15%,#b6ada3);border-block:.6cqh solid #534e4b;display:flex;justify-content:center;align-items:center;gap:1cqw;padding:0 14cqw}
 #night img{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
 #night .goods{position:relative;bottom:2.2cqh;width:22cqw;height:15cqh;display:grid;place-items:center;background:transparent;padding:0;filter:drop-shadow(0 3px 2px #0005)}
 #night .goods img{position:absolute;width:100%;height:100%}
 #night .goods:is(.counterReceipt,.ticketForm){width:11cqw;height:7.5cqh}
+#night .goods.ruleSlip{width:18cqw;height:10cqh}
 #night .goods.ticketSlip{width:25cqw;height:17cqh}
 #night .goods.large img{transform:scale(1.14)}
 #night .goods.read::after{content:'♥';position:absolute;top:50%;left:50%;translate:-50% -50%;color:#ff303b;font:4.2cqw/1 sans-serif;text-shadow:0 1px 2px #451017;z-index:2;pointer-events:none}
@@ -50,9 +70,12 @@ body.vertical{background:#080c11;height:100dvh;overflow:hidden}
 #night .wire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 #night #speech{position:absolute;bottom:34%;left:2%;width:96%;min-height:10.2%;padding:1.6cqh 6cqw 1cqh 4cqw;border:1px solid white;box-shadow:0 0 0 2px #0009;background:#0009;text-align:left;z-index:6;font-size:4cqw;line-height:1.7;white-space:pre-line}
 #night #advanceSpeech{position:absolute;inset:0;background:transparent;padding:0}
+#night #speech.longPassage #words{display:block;max-height:40cqh;overflow:auto;touch-action:pan-y}
+#night #speech.longPassage #advanceSpeech{inset:auto 2% .15em auto;width:5cqw;height:3.5cqh}
 #night #speaker{position:absolute;bottom:100%;left:3%;padding:.1em .9em;background:#0009;border:1px solid #fff;font-size:3.4cqw}
 #night #arrow{position:absolute;right:2%;bottom:.5em;font-size:.75em}
 #night rt{font-size:.56em;letter-spacing:0;font-weight:400}
+#night .questionHighlight{color:#ff7070}
 #night .splash{position:absolute;inset:0;background:#05090ed6;z-index:15;display:grid;place-items:center;text-align:center}
 #night .notebookOverlay{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;background:#05090ebf;z-index:16;padding:5cqh 5cqw}
 #night .notebook{width:100%;height:min(64cqh,100%);min-height:0;display:flex;flex-direction:column;background:#fcfcfa;color:#22262a;font-size:3.8cqw;overflow:clip}
@@ -62,11 +85,13 @@ body.vertical{background:#080c11;height:100dvh;overflow:hidden}
 #night .notebookBar button,#night .rulePages button{padding:.45em .7em;font-size:3.4cqw}
 #night .notebookBar button{background:none;color:inherit}
 #night .rulePages button{background:#272e35;color:#fff}
-#night .rulePages .startShift{background:#b42328}
-#night #closeBook{margin-left:auto;font-size:5cqw;line-height:1}
+#night #startShift{background:#b42328;color:#fff;min-height:5.5cqh;flex-shrink:0}
+#night #closeBook{margin-left:auto;line-height:1}
 #night .notebookPage{flex:1 1 auto;min-height:0;padding:1.5cqh 4cqw;overflow-wrap:anywhere;line-height:1.8;background:repeating-linear-gradient(to bottom,transparent 0 calc(1.8em - 1px),#dce0e2 calc(1.8em - 1px) 1.8em)}
 #night .notebookPage ul{padding-left:1.3em;margin:.65em 0}
 #night .notebookPage li+li{margin-top:.4em}
+#night .notebookPage section p{white-space:pre-line}
+#night #ruleContents button{background:#e8edef;text-align:left;padding:.45em .7em}
 #night .rulePages{flex-shrink:0;justify-content:space-between;border-top:1px solid #dce0e2}
 #night.notebook-open .guest,#night.notebook-open .stub,#night.notebook-open .goods-arriving{animation-play-state:paused}
 #night .paper{color:#151515;background:#f5f1e6;width:86%;max-height:86%;overflow:auto;touch-action:pan-y;padding:5cqw;text-align:left;font-size:3.8cqw;box-shadow:5px 7px 0 #0006}
@@ -164,6 +189,7 @@ body.vertical{background:#080c11;height:100dvh;overflow:hidden}
 #night .prepError{margin-top:2cqh;color:#ffcaab}
 
 #night .splash.nightResult{background:#000;grid-template-rows:auto minmax(0,1fr);padding:10cqh 0 6cqh;gap:4cqh;animation:nightDark 1.2s ease-in-out both}
+#night .splash.nightResult.failed{animation:none}
 #night .nightResult .verdict{margin:0;color:#fff6e4;font-size:8cqw;letter-spacing:.25em;padding-left:.25em;animation:nightReveal 1s 1.2s ease-out both}
 #night .nightResult.failed .verdict{color:#ed3434;text-shadow:0 0 5cqw #ab000079}
 #night .nightResult .paper{align-self:start;max-height:100%;padding-top:4cqw;animation:nightReveal .85s 2s ease-out both}

@@ -65,7 +65,11 @@ function renderHead(v,open=false){
  for(const layer of faceLayers(v,false,open))ctx.drawImage(layer,(W-size)/2,10,size,size,0,0,size,size);
  return canvas;
 }
-function render(v,blink=false,open=false,dark=0){const canvas=mk(),x=canvas.getContext("2d");const L=[skin(I.body[v.body],v.skin),...faceLayers(v,blink,open)];
+function render(v,blink=false,open=false,dark=0,face){const canvas=mk(),x=canvas.getContext("2d");const L=[skin(I.body[v.body],v.skin),...faceLayers(v,blink,open)];
+if(face){
+ L[2]=face.mouth;
+ L[3]=face.eye;
+}
 if(dark>0){
  const eyes=mk(),ctx=eyes.getContext('2d');
  ctx.drawImage(L[3],0,0);
@@ -88,8 +92,11 @@ function read(){
   return parseList(data);
  }catch{return []}
 }
+const lookKeys=['ht','head','hair','eye','mouth','body','skin','hc'];
+const storeLook=look=>lookKeys.map(key=>look[key]);
 function parseList(data){
  return JSON.parse(data||'[]').map(p=>{
+  if(Array.isArray(p?.look))p.look=Object.fromEntries(lookKeys.map((key,index)=>[key,p.look[index]]));
   if(p?.look && typeof p.look==='object' && ![0,1,2].includes(p.look.skin))p.look.skin=0;
   return p;
  }).filter(p=>p && typeof p.name==='string' && typeof p.active==='boolean'
@@ -101,5 +108,5 @@ function randomName(){
  const pick=items=>items[Math.floor(Math.random()*items.length)];
  return pick(surnames)+' '+pick(givenNames);
 }
-return {parseList,randomName,ready,render,renderHead,K,names,lab,random,read,key};
+return {parseList,storeLook,randomName,ready,render,renderHead,K,names,lab,random,read,key};
 })();

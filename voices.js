@@ -1,6 +1,6 @@
 window.Voices=(()=>{
  const key='parttime.player.voice',server=location.origin==='http://127.0.0.1:8765';
- const local=()=>server&&!CharacterLibrary.filename;
+ const local=()=>server&&CharacterLibrary.localAudio;
  const sets={
  player:[
  ['welcome','招呼','いらっしゃいませ！'],['next','下一位','次の方！'],
@@ -13,7 +13,17 @@ window.Voices=(()=>{
  const demo={合計:'570',付款:'1000',找零:'よんひゃくさんじゅうえん',商品:'弁当',票種:'映画'};
  const fresh=(gender='female')=>({gender,ref:'',pitch:0,rate:1,lines:{},seed:Math.floor(Math.random()*1000000)});
  function normalize(v,gender='female'){
+  if(Array.isArray(v)){
+   const [gender,ref,pitch,rate,seed]=v;
+   v={gender:gender===1?'male':'female',ref,pitch,rate,seed};
+  }
   return {...fresh(gender),seed:42,...v,lines:{...v?.lines}};
+ }
+ function storeProfile(voice){
+  const {gender,ref,pitch,rate,seed,lines,...options}=normalize(voice);
+  if(Object.keys(lines).length)options.lines=lines;
+  return {voice:[gender==='male'?1:0,ref,Number(pitch),Number(rate),Number(seed)],
+   ...(Object.keys(options).length?{voiceOptions:options}:{})};
  }
  function player(){
   const v=normalize(CharacterLibrary.player());
@@ -31,10 +41,13 @@ window.Voices=(()=>{
   const id=sets.player.find(row=>row[2]===text)?.[0];
   return id?line(v,'player',id):{...v,text};
  }
- async function post(path,data){
-  if(!local())throw Error('請在角色管理服務模式中生成配音。');
+ async function post(path,data,useServer=local()){
+  if(!useServer)throw Error('請在角色管理服務模式中生成配音。');
   const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  if(!r.ok)throw Error('請確認 Fish Speech 已啟動、參考聲線可用');
+  if(!r.ok){
+   const result=r.headers.get('Content-Type')?.includes('application/json')?await r.json():null;
+   throw Error(result?.error||'請確認 Fish Speech 已啟動、參考聲線可用');
+  }
   return r;
  }
  const pending=new Map();
@@ -54,7 +67,7 @@ window.Voices=(()=>{
   if(!v.owner||!text)return null;
   if(!clipFolders.has(v.owner))clipFolders.set(v.owner,v.owner==='player'?'player':clipKey(v.owner));
   const [folder,name]=await Promise.all([clipFolders.get(v.owner),clipKey(text)]);
-  const scenario=CharacterLibrary.audioScenario;
+  const scenario=v.audioScenario??CharacterLibrary.audioScenario;
   const path=`characters/${scenario?`scenarios/${scenario}/`:''}audio/${folder}/${name}.wav`;
   if(location.protocol==='file:'){
    for(const prefix of ['', 'storesimJP-main/']){
@@ -75,16 +88,17 @@ window.Voices=(()=>{
   const blob=await r.blob();
   return blob.size>44&&await blob.slice(0,4).text()==='RIFF'?blob:null;
  }
- async function clip(v,cached=false,job,force=false){
-  if(!local()&&cached)return publishedClip(v);
-  const req={...parameters(v),scenario:CharacterLibrary.scenario,cached,job,force};
+ async function clip(v,cached=false,job,force=false,probe=false){
+  const useServer=v.audioScenario===undefined?local():server&&v.audioWritable===true;
+  if(!useServer&&cached)return publishedClip(v);
+  const req={...parameters(v),scenario:v.audioScenario??CharacterLibrary.scenario,cached,job,force,...(probe?{probe:true}:{})};
   const tag=JSON.stringify(req);
-  if(!pending.has(tag))pending.set(tag,post('speak',req).then(r=>r.status===204?null:r.blob()).finally(()=>pending.delete(tag)));
+  if(!pending.has(tag))pending.set(tag,post('speak',req,useServer).then(r=>r.status===204?null:probe?true:r.blob()).finally(()=>pending.delete(tag)));
   return pending.get(tag);
  }
  // Keep this shift's clips in memory even if the editor replaces a file.
  const prepared=new Map();
- const identity=v=>JSON.stringify(parameters(v));
+ const identity=v=>JSON.stringify([v.audioScenario,parameters(v)]);
  function loadClip(v){
   const key=identity(v);
   if(!prepared.has(key)){
@@ -121,7 +135,7 @@ window.Voices=(()=>{
   const blob=await clip(v,true)||await preview(v,report,()=>false);
   if(selected())await play(blob,v);
  }
- let active,token=0,mouthTimer;
+ let active,token=0,mouthTimer,stopReading;
  function mouth(owner,open){
   window.dispatchEvent(new CustomEvent('voice-mouth',{detail:{owner,open}}));
  }
@@ -131,6 +145,7 @@ window.Voices=(()=>{
  function stop(){
   closeMouth();token++;queue=Promise.resolve();
   if(active){active.pause();URL.revokeObjectURL(active.src);active=null}
+  stopReading?.();
  }
  function play(blob,v){
   const a=active=new Audio(typeof blob==='string'?blob:URL.createObjectURL(blob));a.volume=1;
@@ -154,21 +169,44 @@ window.Voices=(()=>{
   if(CharacterLibrary.silent)return;
   const id=token;
   queue=queue.then(async()=>{
-   if(id!==token)return;
+   if(id!==token)return false;
    const wav=await loadClip(v);
-   if(id!==token||!wav)return;
-   await new Promise(resolve=>{
+   if(id!==token||!wav)return false;
+   return new Promise(resolve=>{
     const start=play(wav,v);
     const audio=active;
-    const done=()=>{
+    const done=event=>{
      if(active===audio){URL.revokeObjectURL(audio.src);active=null}
-     resolve();
+     resolve(event?.type==='ended');
     };
     for(const event of ['ended','error','pause'])audio.addEventListener(event,done,{once:true});
     start.catch(done);
    });
   }).catch(()=>{});
   return queue;
+ }
+ async function listen(v){
+  const id=token;
+  if(await say(v))return true;
+  if(id!==token||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return false;
+  const speech=window.speechSynthesis;
+  const utterance=new SpeechSynthesisUtterance(v.text);
+  utterance.lang='ja-JP';
+  utterance.rate=Number(v.rate)||1;
+  utterance.voice=speech.getVoices().find(voice=>/^ja(?:-|$)/i.test(voice.lang))??null;
+  return new Promise(resolve=>{
+   const cancel=()=>{speech.cancel();finish(false)};
+   const timer=setTimeout(cancel,Math.max(15000,v.text.length*850));
+   function finish(played){
+    clearTimeout(timer);
+    if(stopReading===cancel)stopReading=null;
+    resolve(played);
+   }
+   stopReading=cancel;
+   utterance.onend=()=>finish(true);
+   utterance.onerror=()=>finish(false);
+   speech.speak(utterance);
+  });
  }
  async function preview(v,report,selected,force=false){
   const job=crypto.randomUUID();
@@ -192,5 +230,5 @@ window.Voices=(()=>{
   }
   return blob;
  }
- return {available:async v=>!!(await clip(v,true)),calls:sets.player.slice(0,2),prepare,preload,replay,playOrPrepare,clear:()=>prepared.clear(),sets,fresh,normalize,player,line,exact,get local(){return local()},stop,say,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
+ return {available:async v=>!!(await clip(v,true,undefined,false,true)),calls:sets.player.slice(0,2),prepare,preload,replay,playOrPrepare,clear:()=>prepared.clear(),sets,fresh,normalize,storeProfile,player,line,exact,get local(){return local()},stop,say,listen,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
 })();

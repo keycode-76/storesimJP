@@ -4,7 +4,7 @@ function startNight(){
  root.id='night';document.body.append(root);
  const eyeIcon='<svg viewBox="0 0 42 26" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 13Q21 -9 40 13Q21 35 2 13Z"/><circle cx="21" cy="13" r="6"/><circle cx="21" cy="13" r="2" fill="currentColor"/></svg>';
  root.innerHTML=`
- <div class="shop"><div class="guest" aria-hidden="true"><canvas class="customer-frame"></canvas></div></div>
+  <div class="shop"><div class="shopShade" aria-hidden="true"></div><div class="guest" aria-hidden="true"><canvas class="customer-frame"></canvas></div><div class="shutter" aria-hidden="true" hidden></div></div>
  <header><div class="shiftClock"><span>第一夜</span><time>00:00</time></div><button id="eye" aria-label="中国語表示の切り替え" aria-pressed="false">${eyeIcon}</button></header>
  <div class="counter"></div>
  <div class="station">
@@ -28,9 +28,10 @@ function startNight(){
  <div id="speech" hidden><span id="speaker"></span><span id="words"></span><button id="advanceSpeech" aria-label="会話を進める"><span id="arrow">▼</span></button></div>
  <section class="notebookOverlay" role="dialog" aria-labelledby="bookTitle" aria-modal="true">
   <div class="notebook" lang="ja">
-   <div class="notebookBar"><h2 id="bookTitle" data-cn="工作規則">勤務ルール</h2><button id="closeBook" type="button" aria-label="閉じる" hidden>×</button></div>
+   <div class="notebookBar"><h2 id="bookTitle" data-cn="工作規則">勤務ルール</h2><button id="closeBook" type="button" data-cn="返回收銀台" hidden>レジに戻る</button></div>
    <div class="notebookPage" id="rulesPage">
-    <ul data-rule-page>
+    <ul id="ruleContents" data-rule-page aria-label="目次"></ul>
+    <ul data-rule-page hidden>
      <li data-cn="按眼睛按鈕可顯示中文，再按一次就切回日文。">目のボタンを押すと中国語で表示され、もう一度押すと日本語に戻ります。</li>
      <li data-cn="把掃描器拖到商品上掃描。">スキャナーを商品までドラッグして読み取ります。</li>
      <li data-cn="用櫃檯的箭頭切換到賣場。取熱食前先選袋子，加熱完成後記得把商品從微波爐拿出來。">カウンターの矢印で売り場を切り替えます。ホットスナックは袋を選んでから取り、温めた商品はレンジから取り出してください。</li>
@@ -43,12 +44,15 @@ function startNight(){
    </div>
    <nav class="rulePages" aria-label="勤務ルールのページ">
     <button id="prevRule" type="button" aria-controls="rulesPage" data-cn="← 上一頁">← 前のページ</button>
+    <button id="bookIndex" type="button" aria-controls="rulesPage" data-cn="目錄">目次</button>
     <span id="rulePageNumber" aria-live="polite"></span>
-    <button id="nextRule" type="button" aria-controls="rulesPage">次のページ →</button>
+    <button id="nextRule" type="button" aria-controls="rulesPage" data-cn="下一頁 →">次のページ →</button>
    </nav>
+   <button id="startShift" type="button" data-cn="開始上班">勤務開始</button>
   </div>
  </section>
- <section class="splash" hidden></section>`;
+  <div class="failureScene" aria-hidden="true" hidden><div class="blackout"></div></div>
+  <section class="splash" hidden></section>`;
  const get=s=>root.querySelector(s),keys=get('.keys'),desk=get('.counter'),reader=get('#reader'),eye=get('#eye'),speech=get('#speech'),overlay=get('.splash');
  const reportImpostor=get('#reportImpostor');
  const readings={
@@ -59,29 +63,60 @@ function startNight(){
  const ruby=s=>s.replace(pattern,j=>'<ruby>'+j+'<rt>'+readings[j]+'</rt></ruby>');
  const pair=(jp,cn)=>({jp,cn});
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ function speechText(text,red,visible,render,questionEnd=text.length){
+  if(!red)return render(text.slice(0,visible));
+  let html='',cursor=0;
+  for(let start=text.indexOf(red);start>=0&&start<visible&&start+red.length<=questionEnd;
+      start=text.indexOf(red,cursor)){
+   html+=render(text.slice(cursor,start));
+   cursor=start+red.length;
+   html+='<span class="questionHighlight">'+render(text.slice(start,Math.min(cursor,visible)))+'</span>';
+  }
+  return html+render(text.slice(cursor,visible));
+ }
  const pay=pair('お会計','結帳'),next=pair('次の方','下一位');
  let cn=false,clock=0,index=0,current,guests,guestErrors=[],phase='start',audio,keyboard=[],lineNow,advanceText,typing,letters=0;
  let turnover=0;
  const notebook=get('.notebookOverlay'),closeBook=get('#closeBook');
  const gameHeader=eye.parentElement;
- const rulePages=notebook.querySelectorAll('[data-rule-page]'),prevRule=get('#prevRule'),nextRule=get('#nextRule');
- let rulePage=0;
+ const rulePages=[...notebook.querySelectorAll('[data-rule-page]')],prevRule=get('#prevRule'),nextRule=get('#nextRule');
+ const ruleIndex=new Map();
+ let rulePage=0,openRuleQuestions,afterRulePage;
+ function buildRulePages(){
+  const titles=[pair('レジの操作','收銀操作'),pair('チケットと料金収納','票券與繳費')];
+  for(const person of CharacterLibrary.read().filter(person=>person.active)){
+   for(const script of person.scripts||[]){
+    const exercise=script.exercise;
+    if(exercise?.topic!=='rule'||ruleIndex.has(exercise.group))continue;
+    const title=pair('案内 '+(ruleIndex.size+1),'規則 '+(ruleIndex.size+1));
+    const page=document.createElement('section'),heading=document.createElement('h3'),body=document.createElement('p');
+    page.dataset.rulePage='';
+    setText(heading,title.jp,title.cn);
+    setText(body,exercise.group,exercise.groupCn||exercise.group);
+    page.append(heading,body);get('#rulesPage').append(page);
+    ruleIndex.set(exercise.group,rulePages.length);
+    rulePages.push(page);titles.push(title);
+   }
+  }
+  for(const [index,title] of titles.entries()){
+   const row=document.createElement('li'),button=document.createElement('button');
+   button.type='button';setText(button,title.jp,title.cn);
+   button.onclick=()=>showRulePage(index+1);
+   row.append(button);get('#ruleContents').append(row);
+  }
+ }
  function showRulePage(index){
   rulePage=Math.max(0,Math.min(index,rulePages.length-1));
   rulePages.forEach((page,i)=>{page.hidden=i!==rulePage});
   get('#rulePageNumber').textContent=(rulePage+1)+' / '+rulePages.length;
   prevRule.disabled=rulePage===0;
-  const lastPage=rulePage===rulePages.length-1;
-  const canBegin=lastPage&&phase==='start';
-  setText(nextRule,canBegin?'勤務開始':'次のページ →',canBegin?'開始上班':'下一頁 →');
-  nextRule.classList.toggle('startShift',canBegin);
-  nextRule.disabled=lastPage&&!canBegin;
+  nextRule.disabled=rulePage===rulePages.length-1;
+  get('#rulesPage').scrollTop=0;
  }
  prevRule.onclick=()=>showRulePage(rulePage-1);
- nextRule.onclick=()=>{
-  if(rulePage<rulePages.length-1)showRulePage(rulePage+1);
-  else if(phase==='start')begin();
- };
+ get('#bookIndex').onclick=()=>showRulePage(0);
+ nextRule.onclick=()=>showRulePage(rulePage+1);
+ get('#startShift').onclick=()=>begin();
  let bookOpenedAt=0;
  const format=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
  let since=0,baseMinute=0;
@@ -91,7 +126,7 @@ function startNight(){
  }
  setInterval(()=>{
   if(!notebook.hidden)return;
-  const end={reply:11,product:19,scan:39,change:51,receipt:59,done:59}[phase];
+  const end={reply:11,exercise:11,ruleScan:11,product:19,scan:39,change:51,receipt:59,done:59}[phase];
   if(end===undefined)return;
   clock=index*60+Math.min(end,baseMinute+Math.floor((performance.now()-since)/2000));
   get('time').textContent=format(clock);
@@ -116,8 +151,22 @@ function startNight(){
   speaker.hidden=lineNow.staff;
   speaker.textContent=lineNow.staff?'':current.name;
   const words=get('#words');
-  if(cn)words.textContent=lineNow.cn||lineNow.jp;
-  else words.innerHTML=ruby(esc(lineNow.jp.slice(0,letters)));
+  const text=cn?lineNow.cn||lineNow.jp:lineNow.jp;
+  if(lineNow.statementParts){
+   const parts=cn&&lineNow.cnParts||lineNow.statementParts;
+   let visible=cn&&lineNow.cnParts?text.length:letters;
+   words.innerHTML=parts.map(part=>{
+    const value=part.text.slice(0,Math.max(0,visible));
+    visible-=part.text.length;
+    if(!value)return '';
+    if(part.reading)return '<ruby>'+esc(value)+'<rt class="questionHighlight">'+esc(part.reading)+'</rt></ruby>';
+    const html=cn&&lineNow.cnParts?esc(value):ruby(esc(value));
+    return part.red?'<span class="questionHighlight">'+html+'</span>':html;
+   }).join('');
+   return;
+  }
+  words.innerHTML=speechText(text,lineNow.red,cn?text.length:letters,cn?esc:s=>ruby(esc(s)),
+   cn?lineNow.highlightEnd?.cn:lineNow.highlightEnd?.jp);
  }
  function notebookMode(open){
   notebook.hidden=!open;
@@ -133,10 +182,11 @@ function startNight(){
   }else display();
  }
  function openNotebook(){
-  if(!notebook.hidden||!current||['start','preparing','arriving','leaving','over'].includes(phase)||activeMove||dragId!==null)return;
+  if(!notebook.hidden||!current||['start','preparing','arriving','leaving','ending','over'].includes(phase)||activeMove||dragId!==null)return;
+  showRulePage(current.viewedRule?ruleIndex.get(current.exercise.group):0);
   bookOpenedAt=performance.now();
   clearInterval(heatingTimer);clearInterval(typing);
-  showRulePage(0);notebookMode(true);closeBook.focus();
+  notebookMode(true);closeBook.focus();
  }
  closeBook.onclick=()=>{
   if(notebook.hidden||!bookOpenedAt)return;
@@ -147,6 +197,8 @@ function startNight(){
   notebookMode(false);notebookKey.focus();
   if(lineNow&&letters<lineNow.jp.length)startTyping();
   if(oven.classList.contains('busy')){heatUntil+=paused;heatingTimer=setInterval(updateHeating,100)}
+  const resume=afterRulePage;
+  afterRulePage=null;resume?.();
  };
  function language(on){
   cn=on;
@@ -155,7 +207,6 @@ function startNight(){
   if(eye.parentElement===overlay)overlay.lang=on?'zh-Hant':'ja';
   eye.setAttribute('aria-pressed',String(on));
   eye.setAttribute('aria-label',on?'切換中日文':'中国語表示の切り替え');
-  closeBook.setAttribute('aria-label',on?'關閉':'閉じる');
   for(const el of root.querySelectorAll('[data-cn]')){
    el.dataset.jp??=el.textContent;
    el.textContent=on?el.dataset.cn:el.dataset.jp;
@@ -173,12 +224,22 @@ function startNight(){
  }
  function message(p,staff=false,go=null){
   clearInterval(typing);lineNow=p?{...p,staff}:null;advanceText=go;
+  speech.classList.toggle('longPassage',!!p?.longPassage);
   speech.hidden=!p||!notebook.hidden;get('#advanceSpeech').hidden=!go;letters=0;
   if(!p)return;
   let speaking;
-  if(p.voice&&p.voice.owner!=='player')speaking=Voices.say(p.voice);
+  if(p.voice&&p.voice.owner!=='player')speaking=p.deviceVoice?Voices.listen(p.voice):Voices.say(p.voice);
+  else if(p.voiceParts){
+   const activeLine=lineNow;
+   speaking=(async()=>{
+    for(const voice of p.voiceParts){
+     if(activeLine!==lineNow)return;
+     await Voices.listen(voice);
+    }
+   })();
+  }
   else if(p.parts)for(const voice of p.parts)speaking=Voices.say(voice);
-  if(cn||calm||staff)letters=p.jp.length;
+  if(cn||calm||staff||p.instant)letters=p.jp.length;
   else startTyping();
   display();
   return speaking;
@@ -232,27 +293,41 @@ function startNight(){
  }
  function stage(name,minutes){
   phase=name;tick(minutes);
-  reportImpostor.disabled=!['reply','impostor'].includes(phase);
+  reportImpostor.disabled=!['story','reply','exercise','ruleScan','impostor','scan'].includes(phase);
   syncStock();
  }
+ async function cycleShutter(onClosed){
+  const shutter=get('.shutter');
+  const closed={transform:'translateY(0)'},open={transform:'translateY(-100%)'};
+  const move=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  shutter.hidden=false;
+  const down=shutter.animate([open,closed],{duration:move?240:0,easing:'ease-in',fill:'forwards'});
+  await down.finished;
+  await Promise.all([sleep(2000),onClosed()]);
+  const up=shutter.animate([closed,open],{duration:move?340:0,easing:'ease-out',fill:'both'});
+  await up.finished;
+  shutter.hidden=true;
+  down.cancel();up.cancel();
+ }
  reportImpostor.onclick=()=>{
-  if(!notebook.hidden||inStock()||!['reply','impostor'].includes(phase))return;
+  if(!notebook.hidden||inStock()||reportImpostor.disabled||activeMove||dragId!==null)return;
   Voices.stop();
-  if(phase==='impostor'){
-   sendOffGuest();
-   return;
-  }
-  fault(pair('誤認','誤判身分'),lineNow||current.prompt,pair('偽物','偽人'),pair('人間','正常顧客'));
-  settle();
+  if(phase!=='impostor'&&!(phase==='scan'&&current.judgement?.missed))
+   fault(pair('誤認','誤判身分'),lineNow||current.prompt,pair('偽物','偽人'),pair('人間','正常顧客'));
+  openRuleQuestions=null;
+  if(ovenItem)clearOven();
+  root.classList.remove('impostorAlert');
+  sendOffGuest(true);
  };
- function ask(prompt,answers,right,then,type=pair('返答ミス','回答錯誤'),staff=false){
+ function ask(prompt,answers,right,then,type=pair('返答ミス','回答錯誤'),staff=false,controls=[]){
   message(prompt,staff);
   const errorAnswer=answer=>answer.value==null?answer:pair(answer.jp,answer.value+' 日圓');
-  pad(shuf(answers.map((p,i)=>[p,()=>{
+  const choices=shuf(answers.map((p,i)=>[p,()=>{
    Voices.stop();
    if(i!==right)fault(type,prompt,errorAnswer(p),errorAnswer(answers[right]));
    then(i);
-  },'choice'])));
+  },'choice']));
+  pad([...controls,...choices]);
  }
  function item(name,price){return {name,price,read:false}}
  function itemArt(x){
@@ -321,18 +396,32 @@ function startNight(){
   dragId=null;reader.style.transform='';wire();
  }
  reader.onpointerdown=e=>{
-  if(phase!=='scan'||dragId!==null||activeMove||e.button!==0)return;
+  if(!['scan','ruleScan'].includes(phase)||dragId!==null||activeMove||e.button!==0)return;
   dragId=e.pointerId;reader.setPointerCapture(dragId);startX=e.clientX;startY=e.clientY;
  };
  reader.onpointermove=e=>{
-  if(e.pointerId!==dragId||phase!=='scan')return;
+  if(e.pointerId!==dragId||!['scan','ruleScan'].includes(phase))return;
   if(!e.buttons){home();return}
   reader.style.transform='translate('+(e.clientX-startX)+'px,'+(e.clientY-startY)+'px)';wire();
   const r=reader.getBoundingClientRect();
+  const touches=node=>{
+   const b=node.getBoundingClientRect();
+   return r.right>=b.left+b.width*.22&&r.left<=b.right-b.width*.22&&r.top<=b.bottom&&r.top+r.height*.5>=b.top;
+  };
+  if(phase==='ruleScan'){
+   const slip=get('.ruleSlip');
+   if(slip&&touches(slip)){
+    slip.classList.add('read');home();Voices.stop();sound(1397,0,.11,.085);
+    current.viewedRule=true;
+    afterRulePage=openRuleQuestions;
+    openRuleQuestions=null;
+    stage('exercise',0);openNotebook();
+   }
+   return;
+  }
   for(const x of current.items){
    if(x.read)continue;
-   const b=x.node.getBoundingClientRect();
-   if(r.right<b.left+b.width*.22||r.left>b.right-b.width*.22||r.top>b.bottom||r.top+r.height*.5<b.top)continue;
+   if(!touches(x.node))continue;
    x.read=true;x.node.classList.add('read');sound(1397,0,.11,.085);fixed();
   }
  };
@@ -395,7 +484,7 @@ function startNight(){
  station.addEventListener('transitionend',wire);
  function canSwitch(){return ['story','reply','scan','change','receipt','done'].includes(phase)}
  function syncStock(){
-  const scan=phase==='scan'&&current.kind!=='bill';
+  const scan=phase==='scan'&&(current.kind!=='bill'||current.exercise&&current.order.some(x=>!isBillForm(x)));
   arrow.hidden=!canSwitch();
   takeBag.disabled=!scan||ovenItem?.name==='レジ袋';
   takeBag.setAttribute('aria-pressed',String(scan&&!!current.tookBag));
@@ -432,9 +521,7 @@ function startNight(){
   setStockFeedback();addItem(x);fixed();
  }
  function setupStock(){
-  clearInterval(heatingTimer);ovenItem=null;selectWrap(null);
-  oven.classList.remove('busy','ready');get('#window').replaceChildren();
-  setText(get('#ovenText'),'電子レンジ','微波爐');
+  clearOven();selectWrap(null);
   showStockView('main');
   stock.clear();
   const rows={
@@ -604,11 +691,17 @@ function startNight(){
  }
  function retrieve(){
   if(!ovenItem||!oven.classList.contains('ready'))return;
-  const x=ovenItem;ovenItem=null;x.heated=true;x.node.hidden=false;
+  const x=ovenItem;x.heated=true;
   x.node.classList.add('heated');
-  oven.classList.remove('ready');get('#window').replaceChildren();
-  setText(get('#ovenText'),'電子レンジ','微波爐');
+  clearOven();
   fixed();
+ }
+ function clearOven(){
+  clearInterval(heatingTimer);
+  if(ovenItem)ovenItem.node.hidden=false;
+  ovenItem=null;
+  oven.classList.remove('busy','ready');get('#window').replaceChildren();
+  setText(get('#ovenText'),'電子レンジ','微波爐');
  }
  oven.onclick=e=>{if(!e.detail)retrieve()};
  oven.style.touchAction='none';
@@ -659,6 +752,10 @@ function startNight(){
   if(phase!=='scan'||activeMove||ovenItem||!current.items.every(x=>x.read))return;
   if(current.kind==='bill'&&!billFormScanned())return;
   home();
+  if(current.judgement)Voices.stop();
+  const missed=current.judgement?.missed;
+  if(missed)fault(pair('見逃し','漏報偽人'),pair(missed.jp,missed.cn||missed.jp),
+   pair('会計を続けた','繼續結帳'),pair(missed.expected,missed.expectedCn||missed.expected));
   checkOrder();
   get('#paperKey .stub')?.remove();
   for(const x of current.items){
@@ -693,16 +790,29 @@ function startNight(){
   }
   sendOffGuest();
  }
- function sendOffGuest(){
+ async function sendOffGuest(closeShutter=false){
   message(null);
   const record=memory(current.person.id);
   record.streak=guestErrors.length?0:record.streak+1;persistStory();
   if(!guestErrors.length&&guests[index+1])preloadGuest(guests[index+1],index+1);
   stage('leaving',59);pad([]);
-  leaveGuest();
- }
- async function leaveGuest(){
   const actor=get('.guest');
+  if(closeShutter){
+   await cycleShutter(()=>Promise.all([clearGuestCounter(),walkGuest(actor,true)]));
+  }else{
+   await clearGuestCounter();
+   await walkGuest(actor,true);
+  }
+  root.classList.remove('impostorAlert');
+  if(guestErrors.length){
+   const visitor=guests[index+1]||guests.find(guest=>guest.person.id!==current.person.id)||
+    {...current,look:Cast.random()};
+   return failWithNextGuest(visitor,actor);
+  }
+  if(++index===guests.length)return settle();
+  Voices.say(current.calls[1],true);arrive();
+ }
+ async function clearGuestCounter(){
   const goods=[...desk.querySelectorAll('.goods:not(.pendingStock)')];
   const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const unusedReceipt=get('#paperKey .stub');
@@ -721,20 +831,69 @@ function startNight(){
    await Promise.allSettled(exits.map(exit=>exit.finished));
   }
   for(const node of goods)node.remove();
-  await walkGuest(actor,true);
-  root.classList.remove('impostorAlert');
-  if(guestErrors.length)return settle();
-  if(++index===guests.length)return settle();
-  Voices.say(current.calls[1],true);arrive();
  }
- function beginScan(){
-  stage('scan',20);message(null);fixed();
+ let failureSprites;
+ function loadFailureSprites(){
+  failureSprites??=Promise.all(['eye','mouth','hand_r','hand_l'].map(async name=>{
+   const image=new Image();
+   image.src='night-assets/'+name+'.png';
+   try{await image.decode();return image}catch{return null}
+  }));
+  return failureSprites;
+ }
+ async function failWithNextGuest(visitor,actor){
+  stage('ending',clock%60);side(false);Voices.stop();
+  await MK.show(visitor,actor);
+  await walkGuest(actor,false);
+  const [eye,mouth,left,right]=await loadFailureSprites();
+  const scene=get('.failureScene'),blackout=get('.blackout');
+  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const face=eye&&mouth?Cast.render(visitor.look,false,false,0,{eye,mouth}):null;
+  scene.hidden=false;
+  const hands=[];
+  for(const [image,side,direction] of [[left,'left',-1],[right,'right',1]]){
+   if(!image)continue;
+   image.className='failureHand '+side;
+   scene.insertBefore(image,blackout);
+   hands.push({image,direction});
+  }
+  const entranceTiming={duration:900,easing:'ease-out',fill:'both'};
+  const effects=hands.map(({image,direction})=>image.animate(
+   animate?[{transform:'translateX('+direction*100+'%)'},{transform:'none'}]:[{opacity:0},{opacity:1}],
+   entranceTiming
+  ));
+  effects.push(
+   get('.shopShade').animate([{opacity:0},{opacity:.28}],entranceTiming),
+   actor.animate([{filter:'brightness(1)'},{filter:'brightness(.82)'}],entranceTiming)
+  );
+  await Promise.all(effects.map(animation=>animation.finished));
+  if(face){
+   face.className='customer-frame failureFace';
+   actor.append(face);
+   effects.push(face.animate([{opacity:0},{opacity:1}],{duration:180,fill:'both'}));
+  }
+  await sleep(1050);
+  const closeup=animate?hands.map(({image,direction})=>image.animate([
+   {transform:'none'},{transform:'translateX('+(-direction*16)+'%) scale(3.2)'}
+  ],{duration:240,easing:'ease-in',fill:'both'})):[];
+  closeup.push(blackout.animate([{opacity:0},{opacity:1}],{delay:animate?140:0,duration:160,fill:'both'}));
+  await Promise.all(closeup.map(animation=>animation.finished));
+  settle();
+  scene.hidden=true;
+  for(const animation of [...effects,...closeup])animation.cancel();
+  face?.remove();
+  for(const {image} of hands)image.remove();
+ }
+ function beginScan(prompt=null){
+  stage('scan',20);message(prompt);fixed();
  }
  const scenarioSuffix=CharacterLibrary.scenario?'.'+CharacterLibrary.scenario:'';
  const trainingNight=CharacterLibrary.trainingNight;
  const storageKey='parttime.story.v1'+scenarioSuffix;
  const query=new URLSearchParams(location.search);
  const firstGuest=Voices.local?query.get('firstGuest'):null;
+ const scheduled=!firstGuest;
+ let round;
  const newStoryRecord=()=>({meet:0,streak:0,done:[],next:'',answers:{}});
  const testStory=firstGuest&&query.has('storyTest')?newStoryRecord():null;
  let storyState;
@@ -770,7 +929,8 @@ function startNight(){
   const record=storyState.people['id:'+person.id]??newStoryRecord();
   const scenes=person.story?.scenes;
   const scene=scenes?.length&&openingScene(scenes,record,record.meet+1,hour).scene;
-  if(scene)Voices.preload(storyVoice(person,scene.jp));
+  if(guest.exercise?.topic==='listening')Voices.preload(storyVoice(person,guest.exercise.group));
+  else if(scene)Voices.preload(storyVoice(person,scene.jp));
   else if(guest.turns)Voices.preload(...guest.turns.map(turn=>turn.prompt.voice).filter(Boolean));
   else if(guest.kind==='bill')Voices.preload(guest.prompt.voice);
   else Voices.preload(guest.prompt.voice,guest.bagLine.voice);
@@ -897,21 +1057,24 @@ function startNight(){
   const atCounter={transform:'translateX(0)',opacity:1};
   const offscreen={transform:'translateX('+(leaving?'115%':'-115%')+')',opacity:0};
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  actor.classList.remove('standing');
   if(!leaving)actor.style.visibility='';
   if(!reducedMotion){
+   if(leaving)await sleep(120);
    actor.classList.add('walking');
    const walk=actor.animate(leaving?[atCounter,offscreen]:[offscreen,atCounter],{
-    duration:700,easing:'ease-out',fill:'both'
+    duration:1400,easing:'ease-out',fill:'both'
    });
    await walk.finished.catch(()=>{});
    if(leaving)actor.style.visibility='hidden';
    walk.cancel();actor.classList.remove('walking');
   }else if(leaving)actor.style.visibility='hidden';
+  if(!leaving)actor.classList.add('standing');
  }
  async function arrive(){
   current=guests[index];
   guestErrors=[];
-  try{localStorage.setItem(current.historyKey,current.scriptId)}catch{}
+  if(current.historyKey)try{localStorage.setItem(current.historyKey,current.scriptId)}catch{}
   selectWrap(null);stage('arriving',0);home();
   desk.querySelectorAll('.goods:not(.pendingStock)').forEach(node=>node.remove());
   const actor=get('.guest');
@@ -920,7 +1083,100 @@ function startNight(){
   stage('reply',0);
   meetGuest();
  }
+ function readingPages(jp,cn=jp){
+  return Scripts.readingPages(jp,cn).map(({jp:original,cn:translation})=>{
+   return {jp:original||translation,cn:translation||original,instant:true,longPassage:true,
+    ...(original?{deviceVoice:true,voice:storyVoice(current.person,original)}:{})};
+  });
+ }
+ function showReading(pages,next,showChoices=false,index=0){
+  const prompt=pages[index],last=index===pages.length-1;
+  if(last&&showChoices){next(prompt);return}
+  message(prompt);
+  const label=rnd(['続けてください。','それで？','ええ、どうぞ。']);
+  pad([[pair(label,label),()=>{
+   Voices.stop();
+   if(last)next();
+   else showReading(pages,next,showChoices,index+1);
+  },'choice']]);
+ }
+ function exerciseOrder(){
+  const guest=current,exercise=guest.exercise;
+  const questions=exercise.list??[exercise];
+  let index=0;
+  function finish(prompt){
+   if(!guest.order.length){
+    const thanks=Scripts.noPurchaseLine;
+    message({...thanks,deviceVoice:true,voice:storyVoice(guest.person,thanks.jp)});
+    pad([[pair('どういたしまして。','不客氣。'),()=>{
+     Voices.stop();
+     sendOffGuest();
+    },'choice']]);
+    return;
+   }
+   guest.order.filter(item=>!stock.has(item.name)).forEach((item,i)=>addItem(item,i));
+   beginScan(prompt);
+  }
+  if(exercise.qtype==='truefalse'){
+   const statements=questions.map(question=>Scripts.exerciseStatement(question,exercise.topic,Math.random()<.5));
+   const join=(pick)=>statements.map(pick).join('\n');
+   const parts=pick=>statements.flatMap((statement,i)=>[
+    ...(i?[{text:'\n'}]:[]),...pick(statement)]);
+   guest.judgement={missed:statements.find(statement=>!statement.isCorrect)};
+   finish({jp:join(s=>s.jp),cn:join(s=>s.cn||s.jp),statementParts:parts(s=>s.parts),
+    cnParts:statements.some(s=>s.cnParts)?parts(s=>s.cnParts||s.parts):null,
+    longPassage:statements.length>1,voiceParts:statements.map(statement=>storyVoice(guest.person,statement.spoken))});
+   return;
+  }
+  function advance(){
+   const question=questions[index++];
+   if(!question){
+    const purchase=guest.purchase;
+    finish(purchase&&{...purchase,deviceVoice:true,voice:storyVoice(guest.person,purchase.jp)});
+    return;
+   }
+   stage('exercise',0);
+   const text=question.qns.join('\n');
+   const translation=question.qnsCn?.join('\n')||text;
+   const answers=question.ans.map((answer,i)=>pair(answer,question.ansCn?.[i]||answer));
+   const listening=exercise.topic==='listening';
+   if(!listening){
+    showReading(readingPages(text,translation),prompt=>ask(prompt,answers,question.correct-1,advance),true);
+    return;
+   }
+   const prompt=pair(text,translation);
+   const replay=[pair('もう一度聞く','もう一度聞く'),()=>playListening(show),'listenReplay'];
+   const show=()=>ask(prompt,answers,question.correct-1,advance,undefined,false,[replay]);
+   if(index===1)playListening(show);
+   else show();
+  }
+  async function playListening(next){
+   pad([]);
+   message({...pair('聞いてください。',exercise.groupCn||'請聽配音。'),longPassage:!!exercise.groupCn});
+   const played=await Voices.listen(storyVoice(guest.person,exercise.group));
+   if(current!==guest||phase!=='exercise')return;
+   if(played){next();return}
+   message(pair('音声を再生できませんでした。','配音無法播放。'));
+   pad([[pair('もう一度聞く','もう一度聞く'),()=>playListening(next),'listenReplay']]);
+  }
+  if(exercise.topic==='chat'&&exercise.group){
+   stage('exercise',0);
+   showReading(readingPages(exercise.group,exercise.groupCn||exercise.group),advance);
+   return;
+  }
+  if(exercise.topic!=='rule'){advance();return}
+  stage('ruleScan',0);pad([]);
+  const text=questions[0].qns.join('\n');
+  message(readingPages(text,questions[0].qnsCn?.join('\n')||text)[0]);
+  const slip=document.createElement('div');
+  slip.className='goods ruleSlip';slip.innerHTML=productArt('チケット');
+  const slipLabel=document.createElement('em');
+  setText(slipLabel,'ご案内','公告');
+  slip.append(slipLabel);desk.append(slip);
+  openRuleQuestions=()=>{slip.remove();advance()};
+ }
  function takeOrder(){
+  if(current.exercise){exerciseOrder();return}
   stage('reply',0);
   const c=current;
   c.order.filter(x=>!stock.has(x.name)).forEach((x,i)=>addItem(x,i));
@@ -938,7 +1194,8 @@ function startNight(){
      pad(shuf(turn.replies.map(reply=>[reply,()=>{
       if(phase!=='impostor'||!notebook.hidden)return;
       fault(pair('偽物への返答','回覆了偽人'),turn.prompt,reply,pair('偽物だ','是偽人'));
-      settle();
+       Voices.stop();
+       sendOffGuest();
      },'choice'])));
      reportImpostor.focus();
     }else if(turn.replies)ask(turn.prompt,turn.replies,turn.right,advance);
@@ -951,6 +1208,8 @@ function startNight(){
    return;
   }
   const prompt=pair(c.prompt.jp,c.prompt.cn);
+  prompt.red=c.prompt.red;
+  prompt.highlightEnd={jp:prompt.jp.length,cn:prompt.cn.length};
   prompt.parts=[c.prompt.voice];
   if(c.kind!=='bill'){
    prompt.jp+='\n'+c.bagLine.jp;prompt.cn+='\n'+c.bagLine.cn;
@@ -961,6 +1220,7 @@ function startNight(){
  function settle(){
   const failed=guestErrors.length>0;
   const served=index;
+  const hasNext=scheduled?round.index+1<round.nights.length:!trainingNight;
   const recordsState=testStory||storyState;
   const previousBest=recordsState.bestTurnover??0;
   const newRecord=turnover>previousBest;
@@ -988,8 +1248,9 @@ function startNight(){
    <p><span data-cn="本班營業額">今回の売上</span>${yen(turnover)}</p>
    <p><span data-cn="最高營業額">最高売上</span>${yen(best)}</p>
    <p><span data-cn="營業額紀錄">売上記録</span><b data-cn="${newRecord?'刷新紀錄！':'未刷新紀錄'}">${newRecord?'新記録！':'更新なし'}</b></p>
-   ${failed||trainingNight?'':'<button id="nextNight" data-cn="前往下一夜">次の夜へ</button>'}
+   ${failed||!hasNext?'':'<button id="nextNight" data-cn="前往下一夜">次の夜へ</button>'}
    <button id="againNight" data-cn="重玩今晚">今夜をやり直す</button>
+   ${scheduled?'<button id="restartRound" data-cn="重新開始">最初の夜から</button>':''}
    ${failed?'<button id="history" data-cn="錯誤明細" aria-expanded="false" aria-controls="records">ミスの詳細</button><div id="records" hidden></div>':''}</div>`;
   overlay.append(eye);
   if(failed){
@@ -1006,17 +1267,18 @@ function startNight(){
     records.hidden=!records.hidden;
     e.currentTarget.setAttribute('aria-expanded',String(!records.hidden));
    };
-  }else if(!trainingNight){
-   get('#nextNight').onclick=()=>{storyState.day++;persistStory();begin()};
-  }else{
+  }else if(hasNext){
+   get('#nextNight').onclick=()=>begin('next');
+  }else if(trainingNight){
    const ending=trainingNight.end_of_night;
    const notes=document.createElement('article');
    notes.textContent=[ending.event,...ending.review,ending.story_hook].filter(Boolean).join('\n');
    get('#againNight').before(notes);
   }
-  get('#againNight').onclick=begin;
+  get('#againNight').onclick=()=>begin('retry');
+  if(scheduled)get('#restartRound').onclick=()=>begin('restart');
  }
- async function begin(){
+ async function begin(action='start'){
   if(phase==='preparing')return;
   phase='preparing';
   if(eye.parentElement===overlay)gameHeader.append(eye);
@@ -1029,8 +1291,6 @@ function startNight(){
   index=0;
   let cast;
   try{cast=await CharacterLibrary.active()}catch(e){CharacterLibrary.fail(e);return}
-  const nightName=storyState.day===1?'第一夜':'第 '+storyState.day+' 夜';
-  get('header span').textContent=trainingNight?.title||nightName;
   clerk=Voices.player();
   if(guests)Voices.clear();
   guests=[];
@@ -1039,31 +1299,58 @@ function startNight(){
   try{
    const roster=cast.map(person=>({person,options:(person.scripts||[]).filter(Scripts.playable)})).filter(entry=>entry.options.length);
    if(!roster.length)throw Error('登場するお客様を1人以上選び、セリフを3つ保存してください。音声は任意です。');
-   const last=new Map();
-   const guestsPerNight=trainingNight?roster.length:6;
-   while(guests.length<guestsPerNight){
-    const order=trainingNight?roster:shuf(roster);
-    if(!trainingNight&&!guests.length&&firstGuest){
-     const first=order.findIndex(({person})=>person.id===firstGuest);
-     if(first>0)order.unshift(...order.splice(first,1));
-    }
-    for(const {person,options} of order){
-     const key='night.lastScript'+scenarioSuffix+'.'+person.id;
-     if(!last.has(key)){
-      try{last.set(key,localStorage.getItem(key))}catch{last.set(key,null)}
+   const title=get('header span');
+   if(scheduled){
+    if(!round||action==='restart'){
+     const characters=await CharacterLibrary.actorsFor(cast);
+     const available=[...characters.values()];
+     const imported=CharacterLibrary.questionBank;
+     const real=imported?available.filter(person=>!cast.some(placeholder=>placeholder.id===person.id)):available;
+     const actors=real.length?real:available;
+     const entries=NightSchedule.getEntries(cast,characters,imported);
+     round={actors,entries,nights:NightSchedule.build(entries,actors),index:0};
+    }else if(action==='next')round.index++;
+    else if(action==='retry')NightSchedule.retry(round.nights,round.index,round.entries,round.actors);
+    const night=round.nights[round.index];
+    const familiar=new Set(round.nights.slice(0,round.index).flatMap(past=>past.visitors??[]));
+    const selection=NightSchedule.castNight(night,round.actors,familiar);
+    night.visitors=selection.map(({person})=>person.id);
+    storyState.day=round.index+1;persistStory();
+    title.textContent='第 '+storyState.day+' 夜';
+    title.dataset.difficulty=night.level.id;
+    title.setAttribute('aria-label',title.textContent+' '+night.level.label);
+    for(const {person,script} of selection)
+     guests.push({...Scripts.bind(script,person,clerk,bank),person,scriptId:script.id});
+   }else{
+    if(action==='next'){storyState.day++;persistStory()}
+    title.textContent=trainingNight?.title||'第 '+storyState.day+' 夜';
+    const last=new Map();
+    const guestsPerNight=trainingNight?roster.length:6;
+    while(guests.length<guestsPerNight){
+     const order=trainingNight?roster:shuf(roster);
+     if(!trainingNight&&!guests.length&&firstGuest){
+      const first=order.findIndex(({person})=>person.id===firstGuest);
+      if(first>0)order.unshift(...order.splice(first,1));
      }
-     const choices=options.filter(s=>s.id!==last.get(key));
-     const s=rnd(choices.length?choices:options);
-     last.set(key,s.id);
-     guests.push({...Scripts.bind(s,person,clerk,bank),person,historyKey:key,scriptId:s.id});
-     if(guests.length===guestsPerNight)break;
+     for(const {person,options} of order){
+      const key='night.lastScript'+scenarioSuffix+'.'+person.id;
+      if(!last.has(key)){
+       try{last.set(key,localStorage.getItem(key))}catch{last.set(key,null)}
+      }
+      const choices=options.filter(s=>s.id!==last.get(key));
+      const s=rnd(choices.length?choices:options);
+      last.set(key,s.id);
+      guests.push({...Scripts.bind(s,person,clerk,bank),person,historyKey:key,scriptId:s.id});
+      if(guests.length===guestsPerNight)break;
+     }
     }
    }
   }catch(e){CharacterLibrary.fail(e);return}
   preloadGuest(guests[0],0);
   Voices.preload(guests[0].calls[1]);
-  setupStock();overlay.hidden=true;closeBook.hidden=false;
+   loadFailureSprites();
+  setupStock();overlay.hidden=true;closeBook.hidden=false;get('#startShift').hidden=true;
   notebookMode(false);arrive();
  }
- showRulePage(0);notebookMode(true);wire();
+ buildRulePages();showRulePage(0);notebookMode(true);wire();
 }
