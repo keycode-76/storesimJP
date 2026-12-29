@@ -1,0 +1,730 @@
+{
+  "people": [
+    {
+      "name": "飯田 吟食",
+      "id": "45e02d40-a762-4746-982b-afdf20c7962e",
+      "active": true,
+      "look": [1, 6, 4, 3, 3, 7, 0, 4],
+      "voice": [1, "m01", -1, 1, 5839],
+      "voiceOptions": {
+        "volume": 1,
+        "prompt": "[gentle tone]",
+        "lines": {
+          "simple": {
+            "pitch": -1,
+            "rate": 1
+          }
+        }
+      },
+      "scripts": [
+        {
+          "kind": "ticket",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": true,
+          "items": [601],
+          "qns": ["この申込用紙でコンサートのチケットをお願いします。", "レジ袋を一枚いただけますか？", "レシートもお願いします。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["申込用紙をお預かりします。", "チケットをキャンセルします。", "たばこの番号をお願いします。"],
+          "ansCn": ["我先收下申請單。", "我幫您取消票券。", "請告訴我香菸編號。"],
+          "correct": 1
+        },
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": true,
+          "order": true,
+          "items": [302, 402, 205],
+          "qns": ["ベーグルを1つ、プリンを1つ、緑茶を1本お願いします。", "袋もつけてもらえますか？", "レシート、いただけますか？"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["はい、商品を確認します。", "返品ですね。", "お買い物はまだですね。"],
+          "ansCn": ["好的，我來確認商品。", "您要退貨對吧。", "您還沒買完對吧。"],
+          "correct": 1
+        },
+        {
+          "kind": "cold",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": false,
+          "items": [101, 307],
+          "qns": ["弁当は温めなくて大丈夫です。絆創膏もお願いします。", "袋も一枚お願いします。", "レシートはなくても大丈夫です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["温めは不要ですね。", "少しだけ温めます。", "すぐに温めます。"],
+          "ansCn": ["不需要加熱對吧。", "我稍微加熱一下。", "馬上幫您加熱。"],
+          "correct": 1
+        }
+      ]
+    },
+    {
+      "name": "伊藤 千尋",
+      "id": "1f5355de-0f0b-46d7-b3f2-1ce2ae1d4808",
+      "active": true,
+      "story": {
+        "enabled": true,
+        "scenes": [
+          {
+            "id": "eccd3974-c039-4068-a4e8-7064c9ed09be",
+            "title": "初次見面",
+            "jp": "こんばんは。ここに来るのは初めてです",
+            "cn": "晚上好。我是第一次來這裡。",
+            "answers": [
+              {
+                "jp": "そうなんですね。",
+                "cn": "這樣子啊。",
+                "next": "",
+                "defaultReply": true,
+                "acknowledgement": "そうなんですね。"
+              },
+              {
+                "jp": "何かお探しですか？",
+                "cn": "您在找什麼嗎？",
+                "next": "15bd90b6-4838-49d3-b0f3-dc4241d45427"
+              }
+            ],
+            "conditions": {
+              "meet": 0
+            }
+          },
+          {
+            "id": "15bd90b6-4838-49d3-b0f3-dc4241d45427",
+            "title": "撿到綠茶",
+            "jp": "実は、道で緑茶を拾ったんです。",
+            "cn": "其實，我在路上撿到了一瓶綠茶。",
+            "answers": [
+              {
+                "jp": "はい。",
+                "cn": "好的。",
+                "next": "",
+                "defaultReply": true
+              },
+              {
+                "jp": "そうだったんですか。",
+                "cn": "原來是這樣啊。",
+                "next": "f8f1b21c-9787-41a4-8112-e5dfbf30a3da"
+              }
+            ],
+            "conditions": {}
+          },
+          {
+            "id": "f8f1b21c-9787-41a4-8112-e5dfbf30a3da",
+            "title": "客人兜售綠茶",
+            "conditions": {},
+            "jp": "この緑茶、買いませんか？",
+            "cn": "這瓶綠茶，你要買嗎？",
+            "products": [
+              {
+                "name": "緑茶",
+                "qty": 1
+              }
+            ],
+            "answers": [
+              {
+                "jp": "買います。",
+                "cn": "我買。",
+                "buy": true,
+                "saleChoice": "buy",
+                "next": ""
+              },
+              {
+                "jp": "買いません。",
+                "cn": "我不買。",
+                "saleChoice": "decline",
+                "next": ""
+              }
+            ]
+          }
+        ]
+      },
+      "look": [0, 8, 9, 0, 9, 8, 0, 5],
+      "voice": [1, "m02", 0, 1.2, 671758],
+      "voiceOptions": {
+        "volume": 1,
+        "maleVoice": "Eddy"
+      },
+      "scripts": [
+        {
+          "kind": "heat",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": false,
+          "items": [101, 402],
+          "qns": ["弁当とプリンを一つずつ。弁当だけ温めてください。", "袋は結構です。", "レシートは不要です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["そちらだけ温めますね。", "温めずにお渡しします。", "そちら以外を温めます。"],
+          "ansCn": ["只幫您加熱那一樣。", "不加熱直接交給您。", "除了那一樣，其他都加熱。"],
+          "correct": 1
+        },
+        {
+          "kind": "bill",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": false,
+          "items": [603],
+          "qns": ["この払込票の支払いをお願いします。", "袋は結構です。", "レシートは不要です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["お支払いを承ります。", "発券します。", "お温めします。"],
+          "ansCn": ["為您辦理繳費。", "為您發券。", "為您加熱。"],
+          "correct": 1,
+          "billAmount": 1240
+        }
+      ]
+    },
+    {
+      "name": "シャイボーイ",
+      "id": "2e9ffdda-8c21-409a-88a6-17244bce45ad",
+      "active": true,
+      "look": [0, 5, 2, 7, 4, 7, 1, 1],
+      "voice": [1, "m06", 4, 1.2, 33116],
+      "scripts": [
+        {
+          "kind": "cig",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": true,
+          "items": [306],
+          "qns": ["たばこを一つください。", "袋に入れてください。", "すみません、レシートをもらってもいいですか？"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["たばこですね。少々お待ちください。", "コロッケですね。", "お弁当を温めます。"],
+          "ansCn": ["您要香菸，請稍候。", "您要可樂餅對吧。", "我幫您加熱便當。"],
+          "correct": 1
+        },
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": true,
+          "customOrder": true,
+          "manualOrderLine": true,
+          "items": [102, 401],
+          "qns": ["パスタとおにぎりを1つずついただきたいのですが、パスタは温めていただけますか？", "袋に入れてください。", "すみません、レシートをもらってもいいですか？"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["温めますので、少々お待ちください。", "温めずにお渡しします。", "そちら以外を温めます。"],
+          "ansCn": ["幫您加熱，請稍候。", "不加熱直接交給您。", "除了那一樣，其他都加熱。"],
+          "correct": 1,
+          "heat": [0]
+        }
+      ]
+    },
+    {
+      "name": "エディ・カレン",
+      "id": "28d03f93-c032-4ff1-99b2-84a1dc1832ac",
+      "active": true,
+      "story": {
+        "enabled": true,
+        "scenes": [
+          {
+            "id": "f29b07f1-dea5-4cdb-8dd7-ac6b781432c3",
+            "title": "劇情1 你聞起來很香",
+            "jp": "……いい匂いがしますね。",
+            "cn": "……你聞起來很香。",
+            "answers": [],
+            "conditions": {
+              "meet": 1
+            }
+          },
+          {
+            "id": "fe81f6b5-d5de-4fd0-9ca3-bf61593461c1",
+            "title": "劇情2 掩蓋身份",
+            "jp": "食べ物を買うのは、身分を隠すためです。",
+            "cn": "我買食物只是為了掩蓋我的身份。",
+            "answers": [
+              {
+                "jp": "どんな身分ですか？",
+                "cn": "什麼身份？",
+                "next": "c4f256b4-fb9b-4eba-8ac8-4d5edfa8ea23"
+              }
+            ],
+            "conditions": {
+              "meet": 3
+            }
+          },
+          {
+            "id": "c4f256b4-fb9b-4eba-8ac8-4d5edfa8ea23",
+            "title": "不能透露",
+            "jp": "言えません。言ったら、あなたの命が危ないです。",
+            "cn": "我不能透露，否則你會有生命危險。",
+            "answers": [],
+            "conditions": {}
+          },
+          {
+            "id": "c05dd640-4f42-48c6-993b-e5727527a06f",
+            "title": "劇情3 販售炸雞",
+            "jp": "唐揚げを売りに来ました。これは私が作った唐揚げです。",
+            "cn": "我來賣炸雞。這是我自己炸的。",
+            "answers": [
+              {
+                "jp": "どうして唐揚げがあるんですか？",
+                "cn": "怎麼會有炸雞？",
+                "next": "8eb05c46-feb4-4f04-a1ab-4ed2108c966c"
+              }
+            ],
+            "conditions": {
+              "meet": 5
+            }
+          },
+          {
+            "id": "8eb05c46-feb4-4f04-a1ab-4ed2108c966c",
+            "title": "我跑去炸的",
+            "jp": "揚げに行ったんです。",
+            "cn": "我跑去炸的。",
+            "answers": [
+              {
+                "jp": "いえ、そうじゃなくて、鶏はどこから来たんですか？",
+                "cn": "不是，我是說哪來的雞？",
+                "next": "53b99338-3715-4a0d-92ad-4ade72542929"
+              }
+            ],
+            "conditions": {}
+          },
+          {
+            "id": "53b99338-3715-4a0d-92ad-4ade72542929",
+            "title": "山上抓的",
+            "jp": "近くの山で捕まえました。",
+            "cn": "附近山上抓的。",
+            "answers": [],
+            "products": [
+              {
+                "name": "唐揚げ",
+                "qty": 3
+              }
+            ],
+            "conditions": {}
+          }
+        ]
+      },
+      "look": [1, 1, 3, 2, 8, 2, 2, 1],
+      "voice": [1, "m05", -1, 1, 762466],
+      "voiceOptions": {
+        "maleVoice": "Eddy",
+        "prompt": "[detached tone]"
+      },
+      "scripts": [
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": false,
+          "customOrder": true,
+          "items": [304, 304, 205, 401],
+          "qns": ["チョコレートを2つ、緑茶を1本、おにぎりを1つお願いします。", "袋も一枚お願いします。", "レシートは不要です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["かしこまりました。お会計します。", "チケットを発券します。", "お買い物はまだですね。"],
+          "ansCn": ["好的，為您結帳。", "我來為您印票。", "您還沒買完對吧。"],
+          "correct": 1
+        },
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": false,
+          "customOrder": true,
+          "manualOrderLine": true,
+          "items": [504, 503],
+          "qns": ["焼き鳥とアメリカンドッグを1つずつお願いします。両方とも温めてください。", "袋も一枚お願いします。", "レシートは不要です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["そちらだけ温めますね。", "温めずにお渡しします。", "そちら以外を温めます。"],
+          "ansCn": ["只幫您加熱那一樣。", "不加熱直接交給您。", "除了那一樣，其他都加熱。"],
+          "correct": 1,
+          "heat": [0, 1]
+        }
+      ]
+    },
+    {
+      "name": "薔薇 黑影",
+      "id": "e68af7ca-795c-47ec-84fc-940e7d9a7740",
+      "active": true,
+      "look": [1, 4, 7, 5, 5, 1, 2, 0],
+      "voice": [1, "m03", -1, 1.1, 6191],
+      "voiceOptions": {
+        "prompt": "[low voice]"
+      },
+      "scripts": [
+        {
+          "kind": "hot",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": true,
+          "items": [506],
+          "qns": ["肉まんを一つお願いします。", "袋を分けてもらえますか？", "レシート、もらえますか？"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["すぐにお取りします。", "お飲み物だけですね。", "チケットですね。"],
+          "ansCn": ["我馬上幫您拿。", "您只要飲料對吧。", "您要票券對吧。"],
+          "correct": 1
+        },
+        {
+          "kind": "heat",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": true,
+          "items": [102, 401],
+          "qns": ["おにぎりを一つと、パスタをお願いします。温めるのはパスタだけでお願いします。", "エコバッグがあるので、袋は不要です。", "レシート、もらえますか？"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["温めますので、少々お待ちください。", "全部温めますね。", "そちら以外を温めます。"],
+          "ansCn": ["幫您加熱，請稍候。", "全部幫您加熱。", "除了那一樣，其他都加熱。"],
+          "correct": 1
+        },
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": true,
+          "customOrder": true,
+          "manualOrderLine": true,
+          "items": [403, 403, 403, 403, 403],
+          "qns": ["アイスキャンディーを5本ください。", "袋を分けてもらえますか？", "レシート、もらえますか？"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["かしこまりました。お会計します。", "返品ですね。", "お買い物はまだですね。"],
+          "ansCn": ["好的，為您結帳。", "您要退貨對吧。", "您還沒買完對吧。"],
+          "correct": 1
+        }
+      ]
+    },
+    {
+      "name": "液什 玥",
+      "id": "14bc71d3-a480-451c-ab1d-74dbdc825c24",
+      "active": true,
+      "story": {
+        "enabled": true,
+        "scenes": [
+          {
+            "id": "c8c802d7-38d3-4c84-8393-1d6f8b8b4819",
+            "title": "劇情1 有賣筆嗎",
+            "jp": "ここ、ペンは売っていますか？あ、やっぱりいいです。持っていますから。",
+            "cn": "這裡有賣筆嗎？啊，還是不用了，我有帶筆。",
+            "next": "945d4ec3-154a-4587-8056-edb6de5a0292",
+            "answers": [
+              {
+                "jp": "わかりました。",
+                "cn": "我知道了。",
+                "next": "",
+                "defaultReply": true,
+                "acknowledgement": "わかりました。"
+              }
+            ],
+            "conditions": {
+              "meet": 1
+            }
+          },
+          {
+            "id": "818aafde-ead0-437d-a6f5-22f9a0f19e53",
+            "title": "劇情2 蘋果",
+            "jp": "ここ、りんごは売っていますか？うちのりんごが、もうすぐなくなるんです。面倒ですね。",
+            "cn": "這裡有賣蘋果嗎？我家的蘋果快吃完了。真麻煩啊。",
+            "next": "01ee66ea-d8bb-4d2c-a6a7-30bfd53620fc",
+            "answers": [
+              {
+                "jp": "はい。",
+                "cn": "好的。",
+                "next": "e7411161-4a33-48ea-b835-f372b9941b43",
+                "defaultReply": true
+              },
+              {
+                "jp": "ここには売っていません。",
+                "cn": "這裡沒有賣。",
+                "next": "86b7d690-c535-46a2-99ea-684cf267bdc1"
+              }
+            ],
+            "conditions": {
+              "meet": 3
+            }
+          },
+          {
+            "id": "86b7d690-c535-46a2-99ea-684cf267bdc1",
+            "title": "那要買我的蘋果嗎",
+            "jp": "じゃあ、私のりんごを二つ、買いませんか？",
+            "cn": "那要買我的兩顆蘋果嗎？",
+            "answers": [
+              {
+                "jp": "買います。",
+                "cn": "我買。",
+                "buy": true,
+                "saleChoice": "buy",
+                "next": ""
+              },
+              {
+                "jp": "買いません。",
+                "cn": "我不買。",
+                "saleChoice": "decline",
+                "next": ""
+              }
+            ],
+            "products": [
+              {
+                "name": "プリン",
+                "qty": 2
+              }
+            ],
+            "conditions": {}
+          },
+          {
+            "id": "e7411161-4a33-48ea-b835-f372b9941b43",
+            "title": "不想吃超商的",
+            "jp": "でも、コンビニのは食べたくないんです。",
+            "cn": "但我不想吃超商賣的。",
+            "answers": [
+              {
+                "jp": "はい。",
+                "cn": "好的。",
+                "next": "",
+                "defaultReply": true
+              }
+            ],
+            "conditions": {}
+          },
+          {
+            "id": "93ffab42-6efc-4680-9639-c32ad07d377f",
+            "title": "劇情3 犯罪率與神",
+            "jp": "最近、犯罪率が過去最低なんですって。きっと神様のおかげですよ。",
+            "cn": "最近的犯罪率創新低。肯定是因為神的關係。",
+            "answers": [
+              {
+                "jp": "承知しました。",
+                "cn": "明白了。",
+                "next": "",
+                "defaultReply": true,
+                "acknowledgement": "承知しました。"
+              },
+              {
+                "jp": "GTAのおかげじゃないですか？",
+                "cn": "這不是多虧了 GTA 嗎？",
+                "next": "7094126b-37d6-460a-bbff-b8c48c8e69a9"
+              }
+            ],
+            "conditions": {
+              "meet": 5
+            }
+          },
+          {
+            "id": "7094126b-37d6-460a-bbff-b8c48c8e69a9",
+            "title": "什麼神的簡稱",
+            "jp": "それって、何かの神様の略ですか？",
+            "cn": "那是什麼神的簡稱嗎？",
+            "answers": [
+              {
+                "jp": "何でもありません。",
+                "cn": "沒什麼。",
+                "next": "",
+                "defaultReply": true,
+                "acknowledgement": "何でもありません。"
+              }
+            ],
+            "conditions": {}
+          }
+        ]
+      },
+      "look": [0, 3, 0, 9, 0, 5, 0, 1],
+      "voice": [0, "m01", 3, 1.25, 447899],
+      "voiceOptions": {
+        "prompt": "[laughing tone]"
+      },
+      "scripts": [
+        {
+          "kind": "hot",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": true,
+          "items": [505],
+          "qns": ["コロッケを一つお願いします。", "袋は結構です。", "レシートもお願いします。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["すぐにお取りします。", "お飲み物だけですね。", "チケットですね。"],
+          "ansCn": ["我馬上幫您拿。", "您只要飲料對吧。", "您要票券對吧。"],
+          "correct": 1
+        },
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": true,
+          "customOrder": true,
+          "manualOrderLine": true,
+          "items": [305],
+          "qns": ["こちらのノートを1ついただけますか？", "袋は結構です。", "レシートもお願いします。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["かしこまりました。お会計します。", "チケットを発券します。", "お買い物はまだですね。"],
+          "ansCn": ["好的，為您結帳。", "我來為您印票。", "您還沒買完對吧。"],
+          "correct": 1
+        }
+      ]
+    },
+    {
+      "name": "青木 拓海",
+      "id": "35233757-0233-4eda-8130-3a95d9a6f5d3",
+      "active": true,
+      "look": [1, 0, 8, 0, 6, 7, 0, 5],
+      "voice": [1, "m04", 1, 1.05, 948633],
+      "voiceOptions": {
+        "prompt": "[excited]"
+      },
+      "scripts": [
+        {
+          "kind": "ticket",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": false,
+          "items": [602],
+          "qns": ["この申込用紙で映画のチケットをお願いします。", "シールだけで大丈夫です。", "レシートは不要です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["チケットですね。確認します。", "たばこの番号をお願いします。", "お弁当ですね。"],
+          "ansCn": ["您要取票，我確認一下。", "請告訴我香菸編號。", "您要便當對吧。"],
+          "correct": 1
+        },
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": false,
+          "customOrder": true,
+          "manualOrderLine": true,
+          "items": [206, 206, 301],
+          "qns": ["ドリンク2本と、ポテトチップス1袋ください。", "シールだけで大丈夫です。", "レシートは不要です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["かしこまりました。お会計します。", "返品ですね。", "チケットを発券します。"],
+          "ansCn": ["好的，為您結帳。", "您要退貨對吧。", "我來為您印票。"],
+          "correct": 1
+        }
+      ]
+    },
+    {
+      "name": "山崎 春",
+      "id": "525e7e6c-3b4e-4fae-9c86-6acd025720f2",
+      "active": true,
+      "look": [2, 2, 5, 6, 6, 4, 2, 0],
+      "voice": [1, "m01", 2, 0.95, 497551],
+      "scripts": [
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": false,
+          "customOrder": true,
+          "manualOrderLine": true,
+          "items": [503, 103],
+          "qns": ["アメリカンドッグとグラタンを一つずつお願いします。グラタンをレンジでお願いします。", "レジ袋を一枚いただけますか？", "レシートは大丈夫です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["はい、お温めします。", "温めずにお渡しします。", "そちら以外を温めます。"],
+          "ansCn": ["好的，幫您加熱。", "不加熱直接交給您。", "除了那一樣，其他都加熱。"],
+          "correct": 1,
+          "heat": [1]
+        },
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": true,
+          "receipt": false,
+          "customOrder": true,
+          "manualOrderLine": true,
+          "items": [403, 504],
+          "qns": ["アイスキャンディーを1つ、焼き鳥を1つお願いします。焼き鳥をレンジでお願いします。", "レジ袋を一枚いただけますか？", "レシートは大丈夫です。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["はい、お温めします。", "全部温めますね。", "そちら以外を温めます。"],
+          "ansCn": ["好的，幫您加熱。", "全部幫您加熱。", "除了那一樣，其他都加熱。"],
+          "correct": 1,
+          "heat": [1]
+        }
+      ]
+    },
+    {
+      "name": "松本 七海",
+      "id": "72f250a7-6fcd-4a99-b27e-57f74da90c83",
+      "active": true,
+      "look": [0, 6, 5, 5, 0, 6, 0, 2],
+      "voice": [1, "m05", -2, 1, 851219],
+      "voiceOptions": {
+        "maleVoice": "Rocko",
+        "prompt": "[shy tone]"
+      },
+      "scripts": [
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": true,
+          "customOrder": true,
+          "manualOrderLine": true,
+          "items": [303, 401, 507],
+          "qns": ["メロンパンとおにぎりとあんまんを1つずついただきたいです。あんまんは温めていただけますか？", "そのままで大丈夫です。", "レシート、いただけますか？"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["そちらだけ温めますね。", "そちら以外を温めます。", "全部温めますね。"],
+          "ansCn": ["只幫您加熱那一樣。", "除了那一樣，其他都加熱。", "全部幫您加熱。"],
+          "correct": 1,
+          "heat": [2]
+        }
+      ]
+    },
+    {
+      "name": "琉璃 風",
+      "id": "79b30011-0004-4d89-af6d-452d460d1f83",
+      "active": true,
+      "look": [2, 3, 7, 5, 5, 4, 0, 0],
+      "voice": [1, "m06", -1, 1, 435430],
+      "scripts": [
+        {
+          "kind": "simple",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": true,
+          "customOrder": true,
+          "items": [502, 307],
+          "qns": ["唐揚げを1つ、絆創膏を1つお願いします。", "袋は大丈夫です。", "レシートもお願いします。"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["はい、商品を確認します。", "返品ですね。", "チケットを発券します。"],
+          "ansCn": ["好的，我來確認商品。", "您要退貨對吧。", "我來為您印票。"],
+          "correct": 1
+        },
+        {
+          "kind": "bill",
+          "questionType": "checkout",
+          "bag": false,
+          "receipt": true,
+          "items": [603],
+          "qns": ["この払込票の支払いをお願いします。", "袋は大丈夫です。", "すみません、レシートをもらってもいいですか？"],
+          "qnsCn": ["", "", ""],
+          "red": ["", "", ""],
+          "ans": ["お支払いを承ります。", "発券します。", "お温めします。"],
+          "ansCn": ["為您辦理繳費。", "為您發券。", "為您加熱。"],
+          "correct": 1,
+          "billAmount": 3470
+        }
+      ]
+    }
+  ],
+  "player": {
+    "gender": "female",
+    "ref": "",
+    "pitch": -3,
+    "rate": 1.15,
+    "lines": {
+      "welcome": {
+        "pitch": -3,
+        "rate": 1.05,
+        "volume": 1
+      }
+    },
+    "seed": 42,
+    "volume": 1,
+    "owner": "player",
+    "prompt": "[detached tone]"
+  },
+  "revision": 164
+}
