@@ -1,0 +1,26 @@
+:root,:root[data-theme=dark]{
+ --std:#e0102f;--on:#fff;--bg:#121214;--card:#1b1b1e;--fg:#e9e9ea;
+ --muted:#85858b;--line:#47474d;--note:#2c2c31;--grid:rgba(255,255,255,.035);
+ --accent-bg:var(--std);--accent-fg:var(--on);color-scheme:dark;
+}
+:root[data-theme=light]{
+ --std:#39ff14;--on:#111;--bg:#ebedeb;--card:#f2f3f2;--fg:#202221;
+ --muted:#6f7571;--line:#bdc2be;--note:#d7dbd8;--grid:rgba(20,21,24,.05);
+ color-scheme:light;
+}
+:root[data-theme=cloud]{
+ --std:#000;--on:#fff;--bg:#dceefa;--card:#f3faff;--fg:#16242e;
+ --muted:#516b7c;--line:#aac4d5;--note:#c7e0f0;--grid:rgba(30,73,104,.07);
+ color-scheme:light;
+}
+.themeIcon{display:inline-block;width:1em;height:1em;text-align:center;line-height:1;font-family:'Segoe UI Symbol','Apple Symbols',sans-serif}
+.themeIcon[data-icon=dark]{
+ width:.82em;height:.82em;background:currentColor;border-radius:50%!important;
+ mask:radial-gradient(circle at 76% 23%,transparent 0 46%,#000 48%);
+}
+@media(prefers-reduced-motion:no-preference){
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+ :root.themeFade :is(body,section,main,button,a,input,select,textarea,h1,h2,h3,label){
+  transition:background-color .45s,color .45s,border-color .45s,box-shadow .45s;
+ }
+}

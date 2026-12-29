@@ -1,0 +1,12 @@
+[
+  {
+    "id": "original",
+    "name": "原始劇本",
+    "file": "original.json"
+  },
+  {
+    "id": "n3-convenience-store",
+    "name": "N3 便利商店練習",
+    "file": "n3-convenience-store.json"
+  }
+]

@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>隨機人物器</title>
+<meta name="claude:search" content="像素風隨機人物器。用頭、髮型、眼睛、嘴巴、衣服、膚色、髮色和身高組合客人，可鎖定外觀項目。">
+<script src="js/theme.js"></script>
+<style>
+:root{
+  --bg:#f2f2f0;
+  --fg:#141518;
+  --card:#ffffff;
+  --a:#141518;
+  --muted:#636770;
+  --line:#c8cbd0;
+  --grid:rgba(20,21,24,0.05);
+  --accent-bg:#141518;
+  --accent-fg:#f2f2f0;
+  --sticker-bg:#ffffff;
+  --sticker-shadow:0 0 0 2px #141518,4px 4px 0 #141518;
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --bg:#111215;
+  --fg:#f0f1f3;
+  --card:#181a1f;
+  --a:#e5e7eb;
+  --muted:#8b909a;
+  --line:#2c303a;
+  --grid:rgba(255,255,255,0.035);
+  --accent-bg:#f0f1f3;
+  --accent-fg:#111215;
+  --sticker-bg:#f0f1f3;
+  --sticker-shadow:0 0 0 2px #111215,4px 4px 0 #e5e7eb;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--fg);
+  font:14px/1.5 "Noto Sans TC",-apple-system,BlinkMacSystemFont,sans-serif;
+  overflow-x:hidden;
+}
+
+/* 動態貼紙與垂直跑馬燈動畫 */
+@keyframes stickerFloat{
+  0%,100%{transform:rotate(-2.2deg) translateY(0)}
+  50%{transform:rotate(-1.2deg) translateY(-2px)}
+}
+@keyframes stickerPulse{
+  0%,100%{transform:rotate(1.6deg) scale(1)}
+  50%{transform:rotate(2.4deg) scale(1.02)}
+}
+@keyframes marqueeVertical{
+  0%{transform:translateY(0)}
+  100%{transform:translateY(-50%)}
+}
+
+/* 頂部工作區切換列 */
+.workspaceTabs{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:14px auto 0;
+  padding:0 18px 12px;
+  max-width:1320px;
+  border-bottom:2px solid var(--fg);
+}
+.workspaceTabs::before{
+  content:"CHARA SHEET // 06";
+  font:900 12px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.14em;
+  color:var(--sticker-bg);
+  background:#141518;
+  padding:5px 9px;
+  border:1px solid var(--line);
+  transform:rotate(-1.5deg);
+  margin-right:auto;
+}
+.workspaceTabs button,.workspaceTabs>a{
+  font:800 13px/1 inherit;
+  padding:8px 16px;
+  border:2px solid var(--fg);
+  background:var(--card);
+  color:var(--fg);
+  letter-spacing:.06em;
+  box-shadow:3px 3px 0 var(--fg);
+}
+.workspaceTabs button[aria-pressed="true"]{
+  background:var(--accent-bg);
+  color:var(--accent-fg);
+  transform:translate(-1px,-1px);
+  box-shadow:4px 4px 0 var(--muted);
+}
+
+/* 主版面 */
+main{
+  display:flex;
+  align-items:flex-start;
+  flex-wrap:wrap;
+  gap:28px;
+  justify-content:center;
+  padding:28px 20px 36px;
+  max-width:1320px;
+  margin:0 auto;
+}
+main[hidden]{display:none}
+
+button,input,select,a{font:inherit}
+button,a.action,.rosterTransfer summary{
+  cursor:pointer;
+  background:var(--accent-bg);
+  color:var(--accent-fg);
+  border:1px solid var(--accent-bg);
+  padding:7px 12px;
+  border-radius:0;
+  text-decoration:none;
+  font-weight:700;
+  letter-spacing:.04em;
+  transition:transform .12s ease,opacity .12s ease;
+}
+button:hover,a.action:hover{transform:translate(-1px,-1px);opacity:.92}
+button:disabled{opacity:.45;cursor:default;transform:none}
+button.secondary{
+  background:var(--card);
+  color:var(--fg);
+  border:1px solid var(--line);
+}
+input,select{
+  background:var(--bg);
+  color:var(--fg);
+  border:1px solid var(--line);
+  border-radius:0;
+  padding:5px 8px;
+}
+input[type=checkbox]{accent-color:var(--fg)}
+
+/* 左側：突破框框的超大立繪預覽 + 貼紙姓名 + 垂直跑馬燈 + 腳邊 4 格表情 */
+.preview{
+  position:relative;
+  width:min(340px,92vw);
+  padding:12px 12px 10px 26px;
+  background:var(--card);
+  border:2px solid var(--fg);
+  box-shadow:6px 6px 0 var(--fg);
+  overflow:visible;
+  z-index:2;
+}
+.vMarquee{
+  position:absolute;
+  left:4px;
+  top:12px;
+  bottom:12px;
+  width:16px;
+  overflow:hidden;
+  pointer-events:none;
+  display:flex;
+  justify-content:center;
+  z-index:1;
+}
+.vMarqueeTrack{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:16px;
+  writing-mode:vertical-rl;
+  font:800 10px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.18em;
+  color:var(--muted);
+  white-space:nowrap;
+  animation:marqueeVertical 12s linear infinite;
+}
+#editor,.storyPortraitName{
+  position:relative;
+  z-index:5;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:6px;
+  padding:6px 8px;
+  background:var(--sticker-bg);
+  color:#141518;
+  border:2px solid #141518;
+  box-shadow:4px 4px 0 #141518;
+  animation:stickerFloat 4.2s ease-in-out infinite;
+}
+#personName{
+  flex:1;
+  min-width:0;
+  padding:4px 6px;
+  border:0;
+  background:transparent;
+  color:#141518;
+  font-size:17px;
+  font-weight:900;
+  letter-spacing:.05em;
+}
+#personName::placeholder{color:#555962;font-weight:600}
+#rollName{
+  white-space:nowrap;
+  font-size:11px;
+  padding:5px 9px;
+  background:#141518;
+  color:#f2f2f0;
+  border:1px solid #141518;
+}
+canvas{
+  aspect-ratio:128/219;
+  image-rendering:pixelated;
+  background:#788291;
+}
+/* 人物突破框框放大設定 */
+#c,#storyPortraitCanvas{
+  display:block;
+  position:relative;
+  z-index:3;
+  width:122%;
+  max-width:none;
+  margin:-14px 0 -8px -11%;
+  background:#788291 url("assets/background/1.jpeg") center/cover no-repeat;
+  border:2px solid var(--fg);
+  box-shadow:0 12px 26px rgba(0,0,0,0.28);
+  pointer-events:none;
+}
+
+/* 腳邊 4 格表情頭像（無背景、只留頭和脖子、擠在一起） */
+.avatarStrip{
+  position:relative;
+  z-index:4;
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:2px;
+  margin-top:10px;
+}
+.avatarCell{
+  aspect-ratio:1/1;
+  overflow:hidden;
+  background:transparent;
+  position:relative;
+}
+.avatarCell canvas{
+  position:absolute;
+  left:50%;
+  top:-2%;
+  width:168%;
+  height:auto;
+  transform:translateX(-50%);
+  image-rendering:pixelated;
+  background:transparent;
+}
+
+/* 中間：角色設定主面板 */
+section{
+  background:var(--card);
+  border:1px solid var(--line);
+  padding:16px;
+  position:relative;
+}
+#studio,#storyStudio{
+  width:min(560px,100%);
+  min-width:0;
+  border-top:4px solid var(--fg);
+  box-shadow:6px 6px 0 var(--line);
+  z-index:1;
+}
+#studio::after{
+  content:"06";
+  position:absolute;
+  top:6px;
+  right:14px;
+  font:900 48px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:var(--fg);
+  opacity:.07;
+  pointer-events:none;
+}
+.panelHeader,.rosterTools,#rosterPages:not([hidden]){
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.panelHeader{
+  margin-bottom:12px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--line);
+}
+.panelHeader h2{
+  margin:0;
+  font-size:18px;
+  font-weight:900;
+  padding:3px 10px;
+  background:var(--sticker-bg);
+  color:#141518;
+  border:2px solid #141518;
+  box-shadow:3px 3px 0 #141518;
+  animation:stickerPulse 4.8s ease-in-out infinite;
+}
+.panelHeader h3{margin:0;font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.08em}
+.studioActions{display:flex;align-items:center;gap:6px;position:relative;z-index:1}
+#pageTheme{min-width:0;font-size:13px;padding:6px 8px}
+#save:not(.ready){background:var(--bg);color:var(--fg);border-color:var(--line)}
+#save:disabled{opacity:.45;cursor:default}
+#save[hidden]{display:none!important}
+
+/* 分頁列 */
+#studioTabs,#storyTabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0;
+  margin-bottom:12px;
+  border:1px solid var(--line);
+}
+#studioTabs button,#storyTabs button{
+  flex:1 1 auto;
+  border:0;
+  border-right:1px solid var(--line);
+  background:var(--bg);
+  color:var(--fg);
+  padding:8px 10px;
+  font-size:13px;
+}
+#studioTabs button:last-child,#storyTabs button:last-child{border-right:0}
+#studioTabs button[aria-pressed="true"],#storyTabs button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent-fg)}
+
+#notice:not(:empty){
+  margin-bottom:10px;
+  padding:6px 10px;
+  border-left:3px solid var(--fg);
+  background:var(--bg);
+  font-size:13px;
+}
+
+.lookToolbar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+#lockMode,#go{padding:5px 12px;font-size:12px}
+#lockMode[aria-pressed=false]{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+
+/* 外觀設定：極簡圓形無邊框無數字調色盤 */
+#rows{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.lookField{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  background:var(--bg);
+}
+.lookField.locked{
+  border:2px solid var(--fg);
+  background:var(--card);
+}
+.lookField.locked::after{
+  content:"LOCK";
+  position:absolute;
+  top:-8px;
+  right:8px;
+  padding:1px 5px;
+  background:var(--sticker-bg);
+  color:#141518;
+  border:1px solid #141518;
+  font:900 9px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.lookTop{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+}
+.lookField label{
+  font-size:12px;
+  font-weight:900;
+  color:var(--fg);
+}
+.lookField select{
+  max-width:58%;
+  padding:2px 6px;
+  font-size:12px;
+  background:var(--card);
+}
+.paletteStrip{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+}
+.swatchBtn{
+  width:18px;
+  height:18px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  box-shadow:none;
+  transition:transform .12s ease,outline-color .12s ease;
+}
+.swatchBtn:hover{transform:scale(1.18)}
+.swatchBtn[aria-pressed="true"]{
+  outline:2px solid var(--fg);
+  outline-offset:2px;
+  transform:scale(1.12);
+}
+.lookField .lookLock{
+  position:absolute;
+  inset:0;
+  width:100%;
+  padding:0;
+  background:transparent;
+  border:0;
+  z-index:2;
+}
+
+/* 右側：角色管理（一排兩個大頭照、無文字、隱藏出場勾選） */
+#rosterPanel,#storyRosterPanel{
+  width:min(310px,100%);
+  border-top:4px solid var(--fg);
+  box-shadow:6px 6px 0 var(--line);
+}
+.rosterTools{margin-bottom:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+#count{margin:0;font-weight:700}
+#chooseEditorScenario{padding:4px 8px;font-size:11px}
+.rosterTransfer{position:relative;flex:none}
+.rosterTransfer summary{list-style:none;padding:4px 8px;font-size:11px}
+.rosterTransfer summary::-webkit-details-marker{display:none}
+.rosterTransfer div{
+  position:absolute;z-index:5;top:100%;right:0;display:grid;gap:2px;padding:4px;
+  background:var(--card);border:1px solid var(--fg);white-space:nowrap;
+}
+.rosterTransfer button{padding:5px 10px;font-size:12px}
+
+#editorScenarioDialog{
+  background:var(--card);
+  color:var(--fg);
+  border:2px solid var(--fg);
+  box-shadow:6px 6px 0 var(--fg);
+  padding:16px;
+}
+#editorScenarioDialog::backdrop{background:rgba(0,0,0,0.55)}
+#editorScenarioForm{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+#editorScenarioTitle{width:100%;font-weight:900;letter-spacing:.06em}
+#editorScenario{flex:1 1 180px}
+
+#roster,#storyRoster{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:8px;
+}
+.entry{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:6px;
+  margin:0;
+  border:1px solid var(--line);
+  background:var(--bg);
+  cursor:pointer;
+  aspect-ratio:1/1;
+  position:relative;
+}
+.entry.selected{
+  border:2px solid var(--fg);
+  background:var(--card);
+}
+.entry .selectPerson{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:100%;
+  padding:0;
+  border:0;
+  background:transparent;
+  font-size:0;
+  overflow:hidden;
+}
+.entry canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:transparent;
+  border:0;
+}
+/* 隱藏出場勾選框與其他文字按鈕 */
+.entry label,.entry input[type=checkbox]{display:none !important}
+.entry .secondary{
+  position:absolute;
+  top:2px;
+  right:2px;
+  padding:2px 5px;
+  font-size:10px;
+  opacity:0;
+}
+.entry:hover .secondary{opacity:1}
+
+#rosterPlayer{
+  width:100%;min-height:40px;text-align:center;background:var(--card);color:var(--fg);
+  border:1px dashed var(--line);margin-bottom:8px;font-weight:800;aspect-ratio:auto;
+}
+#rosterPages{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+#rosterPages button{padding:5px 10px;font-size:12px}
+#rosterPages button:disabled{opacity:.35;cursor:default}
+
+@media(min-width:950px){
+  .preview{width:clamp(240px,24vw,340px)}
+  #studio,#storyStudio{width:min(42vw,560px)}
+  #rosterPanel,#storyRosterPanel{width:clamp(240px,24vw,310px)}
+  #storyWorkspace:not([hidden]){
+    display:grid;grid-template-columns:minmax(0,340px) minmax(0,560px) minmax(0,310px);
+  }
+  #storyWorkspace .preview,#storyStudio,#storyRosterPanel{width:100%;min-width:0}
+}
+
+/* 題庫整理工作區 */
+#questionBankWorkspace{display:block;max-width:900px;margin:auto}
+#questionBankWorkspace[hidden]{display:none}
+#storyWorkspace select{max-width:100%;width:100%}
+#storyWorkspace label{display:block;margin-bottom:8px}
+#storyFields{border:0;margin:0;padding:0;min-width:0}
+.storyPortraitName{min-height:38px;font-weight:900}
+#storyStatus{color:var(--muted);margin:8px 0;min-height:1.4em;font-size:13px}
+#storyFields textarea{margin-top:4px}
+#storyFields .bankStep{margin:0;padding:12px}
+.storyUtterances{display:grid;gap:8px;list-style:none;margin:0 0 12px;padding:0}
+.storyUtterances li{display:flex;align-items:center;gap:8px}
+.storyUtterances .sampleText{flex:1;min-width:0;margin:0;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg);background:var(--bg);border:1px solid var(--line);font:inherit}
+#storyStudio .storyUtterances button{flex:none;margin:0;color:var(--fg);background:var(--card);border:1px solid var(--line)}
+#storyDialogue details,#storyScenes details{margin:8px 0;padding:8px;border:1px solid var(--line)}
+#storyDialogue summary,#storyScenes summary{cursor:pointer;overflow-wrap:anywhere}
+#storyFields textarea{font:inherit}
+#storyFields label>input:not([type="checkbox"]){display:block;width:100%;box-sizing:border-box}
+#storyRosterPages{margin-top:10px}
+#storyRosterPages[hidden]{display:none}
+#storyRoster .textOnly{font-size:13px;overflow-wrap:anywhere}
+.roleSource{width:100%;margin:0;color:var(--muted);overflow-wrap:anywhere}
+.workspaceTabs>a{color:inherit;text-decoration:none}
+body[data-editor-focus] .workspaceTabs>:not(.editorBack),
+body[data-editor-focus] #manageStoryRoles,body[data-editor-focus] #openStoryFile{display:none!important}
+body[data-editor-focus$="char"] #rosterPanel{display:none!important}
+@media(min-width:950px){
+ body[data-editor-focus$="char"] #characterWorkspace:not([hidden]){grid-template-columns:minmax(0,320px) minmax(0,560px)}
+}
+#questionBankWorkspace>h2{margin:0 0 12px;font-weight:900;letter-spacing:.08em}
+.bankStep{
+  width:100%;padding:16px;margin:0 0 14px;
+  border:1px solid var(--line);border-left:4px solid var(--fg);background:var(--card);
+}
+.bankStep h3,.bankStep p{margin:0 0 8px}
+.bankStep button{margin-bottom:8px}
+.bankStep button:enabled{background:var(--accent-bg);color:var(--accent-fg);border:1px solid var(--accent-bg);font-weight:700}
+.bankStep button:disabled{background:var(--bg);color:var(--fg);border:1px solid var(--line);opacity:.4;cursor:default}
+.bankStep label,.bankStep textarea{display:block;width:100%}
+#bankSaveName{width:100%;min-width:0;margin:3px 0 8px;padding:6px 8px}
+.bankStep textarea{
+  min-height:112px;resize:vertical;padding:8px;border:1px solid var(--line);
+  background:var(--bg);color:var(--fg);font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.bankStep [role="status"]{min-height:1.4em;font-size:13px;color:var(--muted)}
+#bankRoleDialog{width:min(28rem,calc(100% - 2rem));padding:18px;color:var(--fg);background:var(--card);border:2px solid var(--line)}
+#bankRoleDialog::backdrop{background:#0009}
+#bankRoleDialog h2{margin:0 0 8px;font-size:18px}
+#bankRoleChoices{max-height:45vh;overflow:auto;margin:8px 0}
+#bankRoleDialog label{display:flex;align-items:center;gap:8px;padding:6px 0}
+#bankRoleDialog menu{display:flex;justify-content:flex-end;gap:8px;margin:12px 0 0;padding:0}
+</style>
+<link rel="stylesheet" href="css/voice.css">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<nav class="workspaceTabs" aria-label="編輯工具">
+<button type="button" id="openQuestionBank" aria-controls="questionBankWorkspace" aria-pressed="true">題庫整理</button>
+<button type="button" id="openCharacters" aria-controls="characterWorkspace" aria-pressed="false">角色</button>
+<button type="button" id="openStory" aria-controls="storyWorkspace" aria-pressed="false">劇情</button>
+<a href="parttime1.html?portrait=1">開始遊戲</a>
+</nav>
+<main id="characterWorkspace" hidden>
+<div class="preview" id="preview">
+<div class="vMarquee" aria-hidden="true">
+ <div class="vMarqueeTrack">
+  <span>FULL BODY // CHARACTER DESIGN // STUDIO</span>
+  <span>FULL BODY // CHARACTER DESIGN // STUDIO</span>
+ </div>
+</div>
+<form id="editor">
+<input id="personName" aria-label="姓名" required maxlength="24" placeholder="姓名">
+<button type="button" id="rollName">隨機名稱</button>
+</form>
+<canvas id="c" width="128" height="219"></canvas>
+<div class="avatarStrip" aria-label="四種表情預覽">
+ <div class="avatarCell"><canvas id="av0" width="128" height="219"></canvas></div>
+ <div class="avatarCell"><canvas id="av1" width="128" height="219"></canvas></div>
+ <div class="avatarCell"><canvas id="av2" width="128" height="219"></canvas></div>
+ <div class="avatarCell"><canvas id="av3" width="128" height="219"></canvas></div>
+</div>
+</div>
+<section id="studio" aria-labelledby="studioTitle">
+<header class="panelHeader"><h2 id="studioTitle">角色設定</h2></header>
+<nav id="studioTabs" aria-label="角色設定"><button aria-controls="lookPanel" aria-pressed="true">外觀</button><button aria-controls="voicePanel" aria-pressed="false">配音</button></nav>
+<div id="notice" role="status"></div>
+<div id="lookPanel">
+<header class="panelHeader">
+ <h3 id="lookSettings" tabindex="-1">外觀設定</h3>
+ <div class="lookToolbar">
+  <button type="button" id="lockMode" aria-pressed="false">鎖定</button>
+  <button type="button" id="go">隨機</button>
+ </div>
+</header>
+<div id="rows"></div>
+</div>
+</section><section id="rosterPanel" aria-labelledby="rosterTitle">
+<header class="panelHeader"><h2 id="rosterTitle">角色管理</h2></header>
+<div class="rosterTools">
+<p id="count"></p>
+<p id="roleSource" class="roleSource" role="status"></p>
+<button type="button" id="defaultRoleFile" disabled>預設角色表</button>
+<button type="button" id="openRoleFile" disabled>選擇 JSON</button>
+<input type="file" id="roleFile" accept=".json,application/json" hidden>
+</div>
+<div id="roster"></div>
+<nav id="rosterPages" aria-label="角色名單分頁" hidden><button type="button" id="rosterPrev">上一頁</button><span id="rosterPage" aria-live="polite"></span><button type="button" id="rosterNext">下一頁</button></nav>
+</section><button type="submit" id="save" form="editor" hidden disabled>新增角色</button></main>
+<main id="storyWorkspace" hidden>
+<div class="preview" aria-label="角色預覽">
+<div class="storyPortraitName" id="storyPortraitName">尚未選擇角色</div>
+<canvas id="storyPortraitCanvas" width="128" height="219" aria-hidden="true"></canvas>
+<div id="storyPortraitFaces" class="avatarStrip" aria-hidden="true"></div>
+</div>
+<section id="storyStudio" aria-labelledby="storyTitle">
+<header class="panelHeader"><h2 id="storyTitle">劇情編輯</h2><button type="button" id="saveStory" disabled>儲存</button></header>
+<nav id="storyTabs" aria-label="劇情設定">
+<button type="button" aria-controls="storyDialoguePanel" aria-pressed="true">對話</button>
+<button type="button" aria-controls="storyScenesPanel" aria-pressed="false">劇情</button>
+</nav>
+<p id="storyStatus" role="status"></p>
+<div class="bankStep">
+<button type="button" id="generateStoryVoices" disabled>全部配音</button>
+<p id="storyVoiceStatus" role="status">請選擇劇本與角色。</p>
+</div>
+<fieldset id="storyFields" disabled>
+<div id="storyDialoguePanel" class="bankStep">
+<ul class="storyUtterances" id="storyDialogueVoices" aria-label="顧客對話"></ul>
+<button type="button" id="addStoryDialogue">新增對話</button>
+<div id="storyDialogue"></div>
+</div>
+<div id="storyScenesPanel" class="bankStep" hidden>
+<ul class="storyUtterances" id="storySceneVoices" aria-label="顧客劇情台詞"></ul>
+<button type="button" id="addStoryScene">新增劇情</button>
+<div id="storyScenes"></div>
+</div>
+</fieldset>
+</section>
+<section id="storyRosterPanel" aria-labelledby="storyRosterTitle">
+<header class="panelHeader"><h2 id="storyRosterTitle">角色名單</h2></header>
+<label>劇本<select id="storyScenario" disabled></select></label>
+<button type="button" id="openStoryFile">開啟既有 JSON</button>
+<input type="file" id="storyFile" accept=".json,application/json" hidden>
+<div class="rosterTools">
+<p id="storyRoleCount" class="roleSource" role="status">載入角色中…</p>
+<button type="button" id="manageStoryRoles">到角色頁選擇 JSON</button>
+</div>
+<div id="storyRoster"></div>
+<nav id="storyRosterPages" class="rosterTools" aria-label="劇本角色分頁" hidden><button type="button" id="storyPrev">上一頁</button><span id="storyPage" aria-live="polite"></span><button type="button" id="storyNext">下一頁</button></nav>
+</section>
+</main>
+<main id="questionBankWorkspace">
+<h2>題庫整理</h2>
+<section class="bankStep" aria-labelledby="bankSourceTitle">
+<h3 id="bankSourceTitle">1. 整理題庫</h3>
+<p>把 Prompt 和原始題庫一起送給 AI，再貼回分類 JSON。</p>
+<button type="button" id="copyBankSource">複製整理題庫 Prompt</button>
+<label>已整理題庫 JSON<textarea id="bankSource" spellcheck="false"></textarea></label>
+<p id="bankSourceStatus" role="status"></p>
+</section>
+<section class="bankStep" aria-labelledby="bankItemsTitle">
+<h3 id="bankItemsTitle">2. 挑商品與服務</h3>
+<p>一次複製 Prompt、已整理題庫和完整的 items.json。</p>
+<button type="button" id="copyBankItems" disabled>複製挑商品 Prompt</button>
+<label>商品分配 JSON<textarea id="bankItems" spellcheck="false"></textarea></label>
+<p id="bankItemsStatus" role="status"></p>
+</section>
+<section class="bankStep" aria-labelledby="bankScriptTitle">
+<h3 id="bankScriptTitle">3. 配角色並改寫劇本</h3>
+<p>一次複製 Prompt、已整理題庫、商品分配、商品表和勾選的角色。</p>
+<button type="button" id="chooseBankRoles" aria-haspopup="dialog">勾選角色</button>
+<button type="button" id="copyBankScript" disabled>複製配角色與改寫 Prompt</button>
+<label>完成的劇本 JSON<textarea id="bankScript" spellcheck="false"></textarea></label>
+<label>劇本名稱<input id="bankSaveName" maxlength="60"></label>
+<button type="button" id="saveBankScript" disabled>儲存為劇本</button>
+<p id="bankScriptStatus" role="status"></p>
+</section>
+<section class="bankStep" id="bankCopyFallback" hidden>
+<label>瀏覽器無法自動複製，請手動複製下方文字。<textarea id="bankCopyText" readonly></textarea></label>
+</section>
+</main>
+<dialog id="bankRoleDialog" aria-labelledby="bankRoleTitle">
+<form id="bankRoleForm" method="dialog">
+<h2 id="bankRoleTitle">勾選出場角色</h2>
+<label><input type="checkbox" id="bankRoleAll" disabled>全選</label>
+<div id="bankRoleChoices"></div>
+<p id="bankRoleStatus" role="status"></p>
+<menu><button type="button" id="cancelBankRoles" class="secondary">取消</button><button type="submit" id="applyBankRoles" disabled>套用</button></menu>
+</form>
+</dialog>
+<script src="js/cast.js"></script><script>
+const editorTarget=(()=>{
+ const [page,encoded='']=location.hash.slice(1).split('=');
+ if(!['new-story','edit-story','new-char','edit-char'].includes(page))return null;
+ let id;
+ try{id=decodeURIComponent(encoded)}catch{id=encoded}
+ document.body.dataset.editorFocus=page;
+ return {page,id};
+})();
+const {K,lab,names,render,ready}=Cast;
+const c=document.querySelector('#c'),x=c.getContext('2d');
+const avCtxs=[0,1,2,3].map(i=>document.getElementById('av'+i).getContext('2d'));
+const v={ht:1},lock={},E={},S={};
+const rows=document.getElementById('rows'),lockMode=document.getElementById('lockMode');
+const PALETTE=['#1f232a','#525866','#8e96a6','#c9cfd9','#f2f3f5','#d9534f','#e09f3e','#3d8bfd','#2a9d8f','#9b5de5'];
+
+for(const k of K){
+ v[k]??=0;
+ const cell=document.createElement('div'),top=document.createElement('div'),label=document.createElement('label');
+ const select=document.createElement('select'),strip=document.createElement('div'),button=document.createElement('button');
+ cell.className='lookField';
+ top.className='lookTop';
+ strip.className='paletteStrip';
+ label.textContent=lab[k];label.htmlFor=select.id='look-'+k;
+ const list=names[k]||Array.from({length:10},(_,i)=>'第 '+(i+1)+' 款');
+ select.append(...list.map((name,i)=>new Option(name,i)));
+ select.value=v[k];E[k]=select;
+
+ const swatches=list.map((_,i)=>{
+  const sw=document.createElement('button');
+  sw.type='button';
+  sw.className='swatchBtn';
+  sw.style.background=PALETTE[i%PALETTE.length];
+  sw.title=list[i];
+  sw.setAttribute('aria-label',lab[k]+'：'+list[i]);
+  sw.setAttribute('aria-pressed',String(v[k]===i));
+  sw.onclick=()=>{
+   if(lockMode.getAttribute('aria-pressed')==='true'||v[k]===i)return;
+   select.value=i;
+   select.dispatchEvent(new Event('change',{bubbles:true}));
+  };
+  return sw;
+ });
+ S[k]=swatches;
+ strip.append(...swatches);
+
+ select.onchange=()=>{v[k]=Number(select.value);draw()};
+ button.type='button';button.className='lookLock';button.hidden=true;
+ button.setAttribute('aria-label','鎖定'+lab[k]);button.setAttribute('aria-pressed','false');
+ button.onclick=()=>{
+  lock[k]=!lock[k];
+  cell.classList.toggle('locked',lock[k]);
+  button.setAttribute('aria-pressed',String(lock[k]));
+ };
+ top.append(label,select);
+ cell.append(top,strip,button);rows.append(cell);
+}
+lockMode.onclick=()=>{
+ const locking=lockMode.getAttribute('aria-pressed')!=='true';
+ lockMode.setAttribute('aria-pressed',String(locking));
+ for(const cell of rows.children){
+  cell.querySelector('select').disabled=locking;
+  cell.querySelectorAll('.swatchBtn').forEach(b=>b.disabled=locking);
+  cell.querySelector('.lookLock').hidden=!locking;
+ }
+};
+
+let blink=false,loaded=false,mouthOpen=false;
+const STATES=[
+ [true,false],  // 都閉起來
+ [true,true],   // 都動（眨眼＋張嘴）
+ [false,true],  // 動嘴
+ [false,false]  // 睜眼閉嘴（動眼對照）
+];
+function draw(){
+ if(!loaded)return;
+ x.clearRect(0,0,c.width,c.height);
+ x.drawImage(render(v,blink,mouthOpen),0,0);
+ STATES.forEach(([b,m],i)=>{
+  const ctx=avCtxs[i];
+  ctx.clearRect(0,0,128,219);
+  ctx.drawImage(render(v,b,m),0,0);
+ });
+ for(const k of K){
+  E[k].value=v[k];
+  if(S[k])S[k].forEach((sw,i)=>sw.setAttribute('aria-pressed',String(v[k]===i)));
+ }
+}
+function rand(){K.forEach(k=>{if(!lock[k])v[k]=Math.random()*(names[k]?names[k].length:10)|0});draw()}
+
+/* 確保右側所有角色皆保持出場勾選 */
+const rosterEl=document.getElementById('roster');
+const ensureAllActive=()=>{
+ rosterEl.querySelectorAll('.entry input[type=checkbox]').forEach(cb=>{
+  if(!cb.checked){
+   cb.checked=true;
+   cb.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+ });
+};
+new MutationObserver(ensureAllActive).observe(rosterEl,{childList:true,subtree:true});
+</script><script src="js/scripts.js"></script><script src="js/library.js"></script><script src="js/voices.js"></script><script>
+window.startQuestionBankEditor=initCharacterEditor=>{
+ const el=id=>document.getElementById(id);
+ const workflow=[
+  {
+   input:el('bankSource'),status:el('bankSourceStatus'),button:el('copyBankSource'),
+   prompt:`請執行第一段「整理題庫」。請讀取這則訊息附上的原始題庫。
+依原始考點分類：選擇題使用 choice，topic 為 chat（閒聊／閱讀）、rule（公告或規則）、listening（聽力）；是非題使用 truefalse，topic 為 hiragana（讀音）、kanji（漢字）、grammar（文法）、ordering（排序）、usage（詞語用法）。
+每題保留原題號、題型、考點、原始題幹、選項、正解及可用的解析，原始內容不得自行改寫。共用文章、公告、說明或聽力稿只記錄一次，保留全部子題及各自題號、選項和正解。題幹、選項或正解缺漏或不確定時，記錄原題號與原因。
+只輸出 JSON 物件，以 bank 物件記錄題庫資訊（kind 是種類、detail 是細項、year 是年份），以 questions 陣列放已確認的題目或題組，以 pending 陣列放待確認項目。題庫資訊只從原始題庫查證，沒有就省略。此段不改寫劇情、不選商品或角色。`
+  },
+  {
+   input:el('bankItems'),status:el('bankItemsStatus'),button:el('copyBankItems'),
+   prompt:`請執行第二段「挑商品與服務」。下方包含已整理題庫 JSON 和完整的 items.json。
+只處理已確認的題目；同一題組共用一份商品與服務設定。從商品表查出實際購買商品的數字 ID 和日文品名，成對記錄。是非題和優惠券題每題或每組至少選一項可購買的商品；優惠券題是 rule，須標記 coupon: true。其他 rule、chat 和 listening 只有自然的購物需求才配商品，無需求就省略 items。
+每道單題或每組共用題幹最多安排 3 種商品，每種最多 3 件。同一商品買多件就重複填同一個數字 ID，例如 [205, 205, 303] 表示兩瓶綠茶和一個菠蘿包。列出品名時也標明購買件數。
+是非題可微調 qnsDraft，讓顧客一開口就有購物需求。選擇題有購物時，把答完最後一題才說的日文下單台詞獨立寫成 purchaseDraft，不要放進 qnsDraft、公告或聽力稿。保留原題考點、正解、解題條件、替換位置及題組共用資料。
+店員可以掃描商品、加熱餐點、包裝熱食、提供購物袋和收據、收款找零，或掃描公告單以在手冊顯示規則。繳費可填 service 物件，其 type 為 "bill"，amount 是原題提供的日圓金額。發券可填 service 物件，其 type 為 "ticket"，item 是分類為 ticket 的數字商品 ID。服務用的繳費單或申請單由遊戲帶入。無合適互動就省略 items 和 service。
+只輸出 JSON 陣列。每筆沿用原題號或題組編號，列出商品及日文品名、需要的服務和選用理由。按需要附上 qnsDraft 日文陣列或 purchaseDraft 日文字串。題組共用一筆商品分配和一段下單草稿。此段不分配角色。`
+  },
+  {
+   input:el('bankScript'),status:el('bankScriptStatus'),button:el('copyBankScript'),
+   prompt:`請執行第三段「配角色並改寫劇本」。下方包含角色表、商品表、分類結果和商品分配 JSON。請按原題號或題組編號對應。用 qnsDraft 作為 qns 的草稿，用 purchaseDraft 作為 purchase 的草稿；正式劇本省略兩個草稿欄位。
+每題或題組只從下方的角色表選一位角色，在外層的 character 填完整字串 ID，可以重複使用角色。角色表若只有姓名、外觀和聲線，依接客情境搭配。將角色、商品或服務融入超商夜班怪談。顧客用自然日文提出自己的疑問、請求或煩惱。詭異感放在日常互動的細節，保留考點、難度和正解。日期、金額、期限、數量等解題條件以原題為準。跳過第一段標記的待確認題。
+
+題型改寫：
+- chat：讓顧客以自己的口吻提到經歷或煩惱，玩家從日文店員回答中選出最符合的一項。
+- rule：讓顧客帶來公告、優惠券或說明，完整解題條件放在共用資料，逐題作答。
+- listening：把聽力稿改成顧客的一段完整日文獨白，放在共用資料。子題詢問玩家聽到的內容。
+- hiragana：保留讀音考點，用「漢字（＊）」表示漢字上方要替換的讀音。
+- kanji：保留讀音或語境提示，用一個 ＊ 替換考查的漢字表記。
+- grammar：用一個 ＊ 替換考查的文法位置。
+- usage：用一個 ＊ 替換考查的詞語或整句，保留詞義與搭配。
+- ordering：用多個 ＊ 放句子片段。correct 是 var 的正確順序索引陣列，索引從 1 開始。每個片段使用一次，空格與片段數量一致。若要出錯誤語序，incorrectOrders 放已確認語序錯誤的完整索引陣列；打亂後仍自然成立的句子不用作錯誤選項。
+
+只輸出一個可解析的 JSON 陣列。單題用 qtype、topic、character，qns 一律是日文陣列。選擇題用 ans 放日文選項，correct 填從 1 開始的正解位置。一般是非題用 var 放會替換 ＊ 的候選文字，correct 填從 1 開始的正確候選位置。獨立文章、公告或聽力稿放在外層 group，即使只有一道子題也使用 list；list 中的子題沿用外層 qtype、topic 和 character，只各自填題目、選項及正解。正式劇本不加中文翻譯、red、原題號或待確認清單。
+是非題和優惠券題每題或每組至少填一個商品 ID，優惠券題在外層填 coupon: true。其他 rule、chat 和 listening 有購物需求才填 items。選擇題的下單台詞放在外層 purchase 字串，等最後一題答完才播放，不能出現在 qns、group、公告或聽力稿。沒有商品或服務的顧客由遊戲說「ありがとうございます。今日は何も買いません。」；玩家回答「どういたしまして。」才送客，劇本不用寫這兩句。是非題的購物台詞仍放在 qns，顧客開口後即可購物。每題或每組最多 3 種商品、每種最多 3 件，多件就重複填數字 ID。台詞的品項和數量都要與 items 一致。`
+  }
+ ];
+ const [,items,script]=workflow;
+ const parts=workflow.map(()=>null);
+ const saveScript=el('saveBankScript'),saveName=el('bankSaveName');
+ let bankInfo={},editedName=false,savingBank=false;
+ function useBankInfo(bank){
+  bankInfo=Object.fromEntries(['kind','detail','year'].flatMap(key=>{
+   const value=bank?.[key];
+   const text=typeof value==='string'||typeof value==='number'?String(value).trim():'';
+   return text?[[key,text]]:[];
+  }));
+  if(!editedName)saveName.value=Object.values(bankInfo).join(' ').slice(0,60);
+ }
+ saveName.oninput=()=>{editedName=!!saveName.value.trim();updateButtons()};
+ const fallback=el('bankCopyFallback');
+ const fallbackText=el('bankCopyText');
+ const copyLabels=workflow.map(({button})=>button.textContent);
+ const copyRequests=workflow.map(()=>0);
+ let itemsText='',itemsLoading;
+ const roleDialog=el('bankRoleDialog'),roleList=el('bankRoleChoices'),selectAll=el('bankRoleAll'),roleStatus=el('bankRoleStatus');
+ const applyRoles=el('applyBankRoles');
+ let roleTable={},excludedRoles=new Set(),rolesLoading;
+ const selectedRoles=()=>Object.entries(roleTable).filter(([id])=>!excludedRoles.has(id));
+ const roleChecks=()=>[...roleList.querySelectorAll('input')];
+ function summarizeRoleSelection(){
+  const checks=roleChecks(),count=checks.filter(check=>check.checked).length;
+  selectAll.checked=checks.length>0&&count===checks.length;
+  selectAll.indeterminate=count>0&&count<checks.length;
+  roleStatus.textContent='已勾選 '+count+'／'+checks.length+' 位角色';
+ }
+ async function loadBankRoles(){
+  if(rolesLoading)return rolesLoading;
+  rolesLoading=(async()=>{
+   const response=await fetch('data/characters.json',{cache:'no-store',signal:AbortSignal.timeout(4000)});
+   if(!response.ok)throw Error('無法讀取共用角色表。');
+   const data=await response.json();
+   if(!data||typeof data!=='object'||Array.isArray(data))throw Error('共用角色表格式有誤。');
+   roleTable=data;
+   updateButtons();
+  })();
+  try{await rolesLoading}finally{rolesLoading=null}
+ }
+ el('chooseBankRoles').onclick=async()=>{
+  selectAll.disabled=applyRoles.disabled=true;
+  roleList.replaceChildren();
+  roleStatus.textContent='正在載入角色…';
+  roleDialog.showModal();
+  try{
+   await loadBankRoles();
+   if(!roleDialog.open)return;
+   if(!Object.keys(roleTable).length){roleStatus.textContent='請先在角色頁新增角色。';return}
+   roleList.replaceChildren(...Object.entries(roleTable).map(([id,profile])=>{
+    const label=document.createElement('label'),check=document.createElement('input');
+    check.type='checkbox';check.value=id;check.checked=!excludedRoles.has(id);
+    label.append(check,profile?.name||id);
+    return label;
+   }));
+   selectAll.disabled=applyRoles.disabled=false;
+   summarizeRoleSelection();
+  }catch(error){roleStatus.textContent=error.message}
+ };
+ roleList.onchange=summarizeRoleSelection;
+ selectAll.onchange=()=>{
+  for(const check of roleChecks())check.checked=selectAll.checked;
+  summarizeRoleSelection();
+ };
+ el('cancelBankRoles').onclick=()=>roleDialog.close();
+ el('bankRoleForm').onsubmit=()=>{
+  excludedRoles=new Set(roleChecks().filter(check=>!check.checked).map(check=>check.value));
+  updateButtons();
+ };
+ const tabs=document.querySelectorAll('.workspaceTabs button');
+ for(const tab of tabs)tab.onclick=()=>{
+  for(const entry of tabs){
+   const shown=entry===tab;
+   el(entry.getAttribute('aria-controls')).hidden=!shown;
+   entry.setAttribute('aria-pressed',String(shown));
+  }
+  if(tab.id==='openQuestionBank'){
+   if(!itemsText)itemsLoading??=loadItemReference();
+   loadBankRoles().catch(()=>{});
+  }
+  else if(tab.id==='openCharacters')initCharacterEditor();
+  else openStoryWorkspace();
+ }
+ const initialPage={'new-char':'openCharacters','edit-char':'openCharacters','edit-story':'openStory'};
+ el(initialPage[editorTarget?.page]??'openQuestionBank').click();
+
+ function readJson(value){
+  const cleaned=value.trim();
+  const fenced=cleaned.match(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i);
+  return JSON.parse(fenced?fenced[1]:cleaned);
+ }
+ function updateButtons(){
+  items.button.disabled=!parts[0]||!itemsText;
+  script.button.disabled=!parts[0]||!parts[1]||!itemsText||!selectedRoles().length;
+  saveScript.disabled=savingBank||!parts[2]||!saveName.value.trim();
+ }
+ async function loadItemReference(){
+  try{
+   const response=await fetch('data/items.json',{cache:'no-store'});
+   if(!response.ok)throw Error();
+   const text=(await response.text()).trim();
+   const table=JSON.parse(text);
+   if(!table||typeof table!=='object'||Array.isArray(table)||!Object.keys(table).length)throw Error();
+   itemsText=text;
+  }catch{items.status.textContent='無法載入共用商品表。請重新整理後再試。'}
+  finally{itemsLoading=null;updateButtons()}
+ }
+ function update(index){
+  const {input,status}=workflow[index];
+  parts[index]=null;
+  status.textContent='';
+  const text=input.value.trim();
+  let bank;
+  if(text){
+   try{
+    const value=readJson(text);
+    if(index===2&&(!Array.isArray(value)||!value.length||
+       !value.every(row=>['choice','truefalse'].includes(row?.qtype)&&typeof row.topic==='string')))
+     throw Error('請貼上包含 qtype 和 topic 的劇本 JSON 陣列。');
+    parts[index]=JSON.stringify(value,null,2);
+    if(index===0)bank=value?.bank;
+    if(index===2)status.textContent='劇本已就緒。';
+   }catch(error){
+    if(index<2)parts[index]=text;
+    else status.textContent=error instanceof SyntaxError?'JSON 格式有誤，請貼上完整回覆。':error.message;
+   }
+  }
+  if(index===0)useBankInfo(bank);
+  updateButtons();
+  if(parts[index]&&index<2)
+   status.textContent=index===0?'已帶入第一段內容。':'已帶入商品分配。';
+ }
+ function copyWithSelection(text,button){
+  const field=document.createElement('textarea');
+  field.value=text;
+  field.readOnly=true;
+  field.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  document.body.append(field);
+  try{
+   field.focus({preventScroll:true});
+   field.select();
+   field.setSelectionRange(0,text.length);
+   return document.execCommand('copy');
+  }catch{
+   return false;
+  }finally{
+   field.remove();
+   button.focus({preventScroll:true});
+  }
+ }
+ async function copy(index){
+  const {button,status}=workflow[index];
+  const request=++copyRequests[index];
+  const labels=['已整理題庫 JSON','商品分配 JSON'];
+  const references=index===0?[]:[{name:'items.json',text:itemsText}];
+  if(index===2)references.push({name:'characters.json',text:JSON.stringify(Object.fromEntries(selectedRoles()),null,2)});
+  const text=[workflow[index].prompt,...parts.slice(0,index).map((json,i)=>labels[i]+'\n'+json),
+   ...references.filter(file=>file.text).map(file=>
+    '參考檔案：'+file.name+'\n'+file.text)].join('\n\n');
+  fallback.hidden=true;
+  status.textContent='';
+  button.textContent='複製中…';
+  function copied(){
+   if(copyRequests[index]!==request)return;
+   button.textContent='已複製 ✓';
+   status.textContent='已複製。';
+   setTimeout(()=>{
+    if(copyRequests[index]===request)button.textContent=copyLabels[index];
+   },2500);
+  }
+  if(copyWithSelection(text,button)){
+   copied();
+   return;
+  }
+  let timer;
+  try{
+   await Promise.race([
+    navigator.clipboard.writeText(text),
+    new Promise((_,reject)=>{timer=setTimeout(reject,1200)})
+   ]);
+   copied();
+  }catch{
+   if(copyRequests[index]!==request)return;
+   button.textContent='請按 Ctrl+C 複製';
+   button.after(fallback);
+   fallbackText.value=text;
+   fallback.hidden=false;
+   fallbackText.focus();
+   fallbackText.select();
+   fallbackText.setSelectionRange(0,text.length);
+   status.textContent='瀏覽器禁止自動複製，文字已選取，請按 Ctrl+C。';
+  }finally{
+   clearTimeout(timer);
+  }
+ }
+ workflow.forEach(({input,button},index)=>{
+  input.addEventListener('input',()=>update(index));
+  button.onclick=()=>copy(index);
+ });
+ saveScript.onclick=async()=>{
+  const name=saveName.value.trim();
+  if(!parts[2]||!name||savingBank)return;
+  savingBank=true;
+  updateButtons();
+  script.status.textContent='正在儲存…';
+  try{
+   const saved=await CharacterLibrary.saveQuestionBank(name,JSON.parse(parts[2]),bankInfo);
+   if(editorTarget?.page==='new-story'){location.assign('home.html#stories');return}
+   script.status.textContent='已儲存「'+saved.name+'」。';
+   const play=document.createElement('a');
+   play.href='parttime1.html?portrait=1';
+   play.textContent='前往遊戲選單';
+   script.status.append(' ',play);
+  }catch(error){script.status.textContent=error.message}
+  finally{savingBank=false;updateButtons()}
+ };
+};
+</script><script>
+const openStoryWorkspace=(()=>{
+ const el=id=>document.getElementById(id);
+ const scenario=el('storyScenario'),dialogue=el('storyDialogue'),roster=el('storyRoster');
+ const sceneEditor=el('storyScenes');
+ const fields=el('storyFields'),status=el('storyStatus'),save=el('saveStory');
+ const openFile=el('openStoryFile'),fileInput=el('storyFile');
+ const voiceStatus=el('storyVoiceStatus'),dialogueVoices=el('storyDialogueVoices'),sceneVoices=el('storySceneVoices');
+ const generateVoices=el('generateStoryVoices');
+ const json=value=>JSON.stringify(value,null,2);
+ let original,draft,loadedId,profiles=[],selectedRole='',busy=false;
+ let bank=false;
+ const editedScripts=new Set(),editedScenes=new Set();
+ let roles=[],page=0,castReady=false;
+ let catalog=[],manual;
+ let voiceVersion=0,voiceRows=[],voiceWorking=false;
+ const pageSize=6;
+ const questions=()=>Array.isArray(draft)?draft:draft.questions;
+ const people=()=>Array.isArray(draft)?draft:draft.people;
+ const person=()=>selectedRole.startsWith('person:')?people()[Number(selectedRole.slice(7))]:null;
+ const scripts=()=>bank?questions().filter(row=>String(row.character)===profileId()):person()?.scripts??[];
+ const profileId=()=>selectedRole.slice(8);
+ const profile=()=>profiles.find(p=>p.id===profileId());
+ const story=()=>bank?draft.stories?.[profileId()]:person()?.story;
+ const pending=()=>json(draft)!==json(original);
+ const entryFor=id=>id==='manual'?manual:catalog.find(entry=>entry.id===id);
+ const canSave=()=>{
+  const entry=entryFor(loadedId);
+  return !!entry&&(!!entry.handle||!entry.content);
+ };
+ function voiceAvailability(){
+  for(const row of voiceRows)for(const button of row.buttons)button.disabled=voiceWorking||(!row.ready&&!row.voice.audioWritable);
+  generateVoices.disabled=voiceWorking||voiceRows.some(row=>row.ready===null)||
+   !voiceRows.some(row=>row.ready===false&&row.voice.audioWritable);
+ }
+ function recordVoiceStatus(){
+  if(!voiceRows.length){voiceStatus.textContent='這位角色沒有顧客台詞。';return}
+  const total=voiceRows.length,ready=voiceRows.filter(row=>row.ready).length;
+  if(ready===total)voiceStatus.textContent='全部台詞已完成配音。';
+  else if(!voiceRows[0].voice.audioWritable)voiceStatus.textContent='已有 '+ready+'／'+total+' 句配音。請透過本機角色管理服務製作音檔。';
+  else voiceStatus.textContent='已配音 '+ready+'／'+total+' 句。';
+ }
+ function voiceActor(){
+  const legacy=person();
+  if(!legacy){
+   const saved=profile();
+   return saved&&{...saved,voice:CharacterLibrary.profileVoice(saved)};
+  }
+  const shared=profiles.find(p=>p.id===(legacy.character??legacy.id));
+  return {...legacy,id:legacy.id??'person-'+(Number(selectedRole.slice(7))+1),voice:CharacterLibrary.profileVoice(shared??legacy)};
+ }
+ async function refreshVoicePanel(){
+  if(el('storyWorkspace').hidden)return;
+  const version=++voiceVersion;
+  voiceRows=[];dialogueVoices.replaceChildren();sceneVoices.replaceChildren();voiceAvailability();
+  const actor=draft&&voiceActor();
+  if(!actor){voiceStatus.textContent='請選擇劇本與角色。';return}
+  voiceStatus.textContent='讀取顧客台詞中…';
+  try{
+   const rawScripts=scripts();
+   if(rawScripts.length)await loadItems();
+   if(version!==voiceVersion)return;
+   const catalogId=loadedId==='manual'?draft.scenarioId:loadedId;
+   const registered=catalog.some(entry=>!entry.content&&entry.id===catalogId);
+   const audioWritable=registered||Voices.local;
+   const audioId=registered?catalogId:audioWritable?'':draft.scenarioId;
+   const scenarioId=typeof audioId==='string'&&/^[0-9a-f]{32}$/.test(audioId)?audioId:'';
+   const profileVoice={...Voices.normalize(actor.voice),owner:'guest:'+actor.id,audioScenario:scenarioId,audioWritable};
+   const lines=new Map();
+   function add(voice,list=dialogueVoices){
+    if(typeof voice?.text!=='string'||!voice.text.trim())return;
+    const text=voice.text.trim();
+    if(!lines.has(text))lines.set(text,{voice:{...profileVoice,...voice,text},buttons:[],ready:null});
+    const row=lines.get(text);
+    const line=document.createElement('li'),label=document.createElement('p'),button=document.createElement('button');
+    label.className='sampleText';label.lang='ja';label.textContent=text;
+    button.type='button';button.className='secondary';button.textContent='▶';
+    button.setAttribute('aria-label','播放：'+text);
+    button.onclick=()=>playVoice(row,button,list);
+    row.buttons.push(button);
+    line.append(label,button);list.append(line);
+   }
+   for(const scene of story()?.scenes??[])add({text:scene.jp},sceneVoices);
+   let invalid=0;
+   for(const [index,raw] of rawScripts.entries()){
+    try{
+     const script=Scripts.readScript(raw,index);
+     if(script.exercise){
+      for(const text of Scripts.exerciseVoiceTexts(script,actor))add({text});
+     }else{
+      const guest=Scripts.bind(script,actor);
+      if(guest.turns)for(const turn of guest.turns)add(turn.prompt.voice);
+      else{
+       add(guest.prompt.voice);
+       if(guest.kind!=='bill')add(guest.bagLine.voice);
+      }
+      add(guest.receiptLine.voice);
+     }
+    }catch{invalid++}
+   }
+   voiceRows=[...lines.values()];
+   voiceAvailability();
+   const rows=voiceRows;
+   for(let i=0;i<rows.length&&version===voiceVersion;i+=6){
+    await Promise.all(rows.slice(i,i+6).map(async row=>{
+     try{
+      const available=await Voices.available(row.voice);
+      if(row.ready===null)row.ready=available;
+     }
+     catch{if(row.ready===null)row.ready=false}
+    }));
+    if(version===voiceVersion)voiceAvailability();
+   }
+   if(version!==voiceVersion||voiceWorking)return;
+   recordVoiceStatus();
+   if(invalid)voiceStatus.textContent+=' 有 '+invalid+' 組對話未填完整。';
+  }catch(error){if(version===voiceVersion)voiceStatus.textContent=error.message}
+ }
+ async function playVoice(row,button,list){
+  if(voiceWorking)return;
+  const version=voiceVersion;
+  voiceWorking=true;voiceAvailability();
+  try{
+   if(row.ready)await Voices.replay(row.voice);
+   else{
+    await Voices.playOrPrepare(row.voice,
+     ()=>version===voiceVersion&&!list.closest('.bankStep').hidden&&!el('storyWorkspace').hidden,
+     percent=>{button.textContent=percent+'%'});
+    row.ready=true;
+   }
+   recordVoiceStatus();
+  }catch(error){voiceStatus.textContent=error.message}
+  finally{button.textContent='▶';voiceWorking=false;voiceAvailability()}
+ }
+ generateVoices.onclick=async()=>{
+  if(generateVoices.disabled)return;
+  const rows=voiceRows.filter(row=>row.ready===false&&row.voice.audioWritable),version=voiceVersion;
+  voiceWorking=true;voiceAvailability();
+  try{
+   await Voices.prepare(rows.map(row=>row.voice),(done,total)=>{
+    if(done)rows[done-1].ready=true;
+    if(version===voiceVersion)voiceStatus.textContent='製作配音 '+done+'／'+total+' 句';
+   });
+   recordVoiceStatus();
+  }catch(error){voiceStatus.textContent=error.message}
+  finally{voiceWorking=false;voiceAvailability()}
+ };
+ function scenarioOptions(value){
+  scenario.replaceChildren(...[...catalog,...(manual?[manual]:[])].map(({id,name})=>new Option(name,id)));
+  if(value!==undefined)scenario.value=value;
+ }
+ function isBankContent(content){
+  const rows=Array.isArray(content)?content:content?.questions;
+  if(Array.isArray(rows)&&rows[0]?.qtype!==undefined)return true;
+  if(Array.isArray(Array.isArray(content)?content:content?.people))return false;
+  throw Error('請選擇有效的劇本 JSON。');
+ }
+
+ function collectRoles(){
+  const stored=!draft||bank?[]:people();
+  roles=[
+   ...stored.map((p,index)=>{
+    const saved=profiles.find(profile=>profile.id===(p.character??p.id));
+    const [legacy]=Cast.parseList(JSON.stringify([{...p,active:true}]));
+    return {key:'person:'+index,name:saved?.name??p.name,look:saved?.look??legacy?.look};
+   }),
+   ...profiles.filter(p=>!stored.some(person=>(person.character??person.id)===p.id)).map(p=>({...p,key:'profile:'+p.id}))
+  ];
+ }
+ function renderRoles(){
+  const index=roles.findIndex(role=>role.key===selectedRole);
+  const selected=roles[index];
+  const pages=Math.max(1,Math.ceil(roles.length/pageSize));
+  page=Math.min(page,pages-1);
+  el('storyRoleCount').textContent=roles.length?'共 '+roles.length+' 位角色':'找不到角色，請到角色頁選擇 JSON。';
+  roster.replaceChildren(...roles.slice(page*pageSize,(page+1)*pageSize).map(role=>{
+   const row=document.createElement('article'),button=document.createElement('button');
+   row.className='entry';row.classList.toggle('selected',role.key===selectedRole);
+   button.className='selectPerson';button.type='button';button.title=role.name;
+   button.setAttribute('aria-label',role.name);
+   button.setAttribute('aria-pressed',String(role.key===selectedRole));
+   if(role.look&&castReady)button.append(Cast.renderHead(role.look));
+   else{button.textContent=role.name;button.classList.add('textOnly')}
+   button.onclick=()=>selectRole(role.key);
+   row.append(button);return row;
+  }));
+  el('storyRosterPages').hidden=pages<=1;
+  el('storyPage').textContent=(page+1)+' / '+pages;
+  el('storyPrev').disabled=page===0;el('storyNext').disabled=page===pages-1;
+  el('storyPortraitName').textContent=selected?.name??'尚未選擇角色';
+  const portrait=el('storyPortraitCanvas'),ctx=portrait.getContext('2d');
+  ctx.clearRect(0,0,portrait.width,portrait.height);
+  const faces=el('storyPortraitFaces');faces.replaceChildren();
+  if(!selected?.look||!castReady)return;
+  ctx.drawImage(Cast.render(selected.look),0,0);
+  for(const [blink,open] of [[false,false],[true,false],[false,true],[true,true]]){
+   const cell=document.createElement('div');cell.className='avatarCell';
+   cell.append(Cast.render(selected.look,blink,open));faces.append(cell);
+  }
+ }
+ function editField(parent,label,record,key,mode,mark){
+  const wrapper=document.createElement('label');
+  const control=document.createElement(['text','lines'].includes(mode)?'textarea':'input');
+  const value=record[key];
+  wrapper.append(label,control);parent.append(wrapper);
+  if(mode==='check'){
+   control.type='checkbox';control.checked=!!value;
+  }else{
+   if(mode==='number')control.type='number';
+   if(control.tagName==='TEXTAREA')control.rows=mode==='lines'?3:2;
+   control.value=Array.isArray(value)?value.join(mode==='lines'?'\n':', '):value??'';
+  }
+  control.oninput=()=>{
+   const text=control.value;
+   if(mode==='lines')record[key]=text?text.split('\n'):[];
+   else if(mode==='numbers')record[key]=text.trim()?text.trim().split(/[，,\s]+/u).map(Number):[];
+   else if(mode==='number')record[key]=text===''?null:Number(text);
+   else if(mode==='check')record[key]=control.checked;
+   else record[key]=text;
+   mark();
+  };
+  control.onchange=()=>refreshVoicePanel();
+ }
+ function detail(parent,title,expanded){
+  const box=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent=title;box.open=expanded;
+  box.append(summary);parent.append(box);return box;
+ }
+ function renderDialogue(expanded){
+  dialogue.replaceChildren();
+  el('addStoryDialogue').disabled=!selectedRole;
+  for(const raw of scripts()){
+   const first=raw.qns?.[0]??raw.group??raw.list?.[0]?.qns?.[0]??raw.lines?.[0]?.qns??raw.lines?.[0]?.text;
+   const box=detail(dialogue,'編輯對話'+(typeof first==='string'&&first.trim()?' · '+first.slice(0,36):''),raw===expanded);
+   const mark=()=>editedScripts.add(raw);
+   const field=(parent,label,record,key,mode)=>editField(parent,label,record,key,mode,mark);
+   if(bank&&raw.list){
+    field(box,raw.topic==='listening'?'聽力稿':'共用題幹',raw,'group','text');
+    if(raw.groupCn!==undefined)field(box,'共用題幹中文',raw,'groupCn','text');
+   }
+   if(bank||Array.isArray(raw.qns)){
+    for(const question of raw.list??[raw]){
+     const group=question===raw?box:detail(box,'子題'+(question.qns?.[0]?' · '+question.qns[0].slice(0,36):''),false);
+     field(group,'顧客台詞',question,'qns','lines');
+     if(question.qnsCn!==undefined)field(group,'台詞中文',question,'qnsCn','lines');
+     if(question.red!==undefined)field(group,'紅字',question,'red',Array.isArray(question.red)?'lines':'text');
+     const answers=raw.qtype==='truefalse'?'var':'ans';
+     if(bank||Array.isArray(question.ans)&&question.ans.length){
+      field(group,answers==='var'?'替換詞':'玩家回答',question,answers,'lines');
+      if(question[answers+'Cn']!==undefined)field(group,'選項中文',question,answers+'Cn','lines');
+      field(group,'正確答案位置',question,'correct',Array.isArray(question.correct)?'numbers':'number');
+     }
+    }
+   }else for(const line of raw.lines??[]){
+    if(line.player===true)continue;
+    const key=typeof line.ans==='string'?'ans':typeof line.qns==='string'?'qns':'text';
+    const answer=key==='ans'||line.type==='ans';
+    field(box,answer?'玩家回答':'顧客台詞',line,key,'text');
+    if(line.cn!==undefined)field(box,'中文',line,'cn','text');
+    if(answer&&typeof line.correct==='boolean')field(box,'正確回答',line,'correct','check');
+    if(!answer&&line.red!==undefined)field(box,'紅字',line,'red','text');
+   }
+   if(bank||Array.isArray(raw.items))field(box,'商品 ID',raw,'items','numbers');
+   if(raw.purchase!==undefined)field(box,'購物台詞',raw,'purchase','text');
+   if(raw.purchaseCn!==undefined)field(box,'購物台詞中文',raw,'purchaseCn','text');
+   field(box,'需要購物袋',raw,'bag','check');
+   field(box,'需要收據',raw,'receipt','check');
+  }
+ }
+ function renderStory(expanded){
+  sceneEditor.replaceChildren();
+  el('addStoryScene').disabled=!selectedRole;
+  for(const scene of story()?.scenes??[]){
+   const box=detail(sceneEditor,'編輯劇情'+(scene.jp?' · '+scene.jp.slice(0,36):''),scene===expanded);
+   const mark=()=>editedScenes.add(scene);
+   editField(box,'顧客台詞',scene,'jp','text',mark);
+   editField(box,'中文',scene,'cn','text',mark);
+   for(const answer of scene.answers??[]){
+    editField(box,'玩家回答',answer,'jp','text',mark);
+    editField(box,'中文',answer,'cn','text',mark);
+   }
+  }
+ }
+ function renderContent(){
+  renderDialogue();renderStory();refreshVoicePanel();
+ }
+ function addLegacyRole(){
+  const saved=profile();
+  if(!saved)throw Error('請先在角色頁儲存新角色。');
+  const newPerson={id:saved.id,character:saved.id,name:saved.name,look:Cast.storeLook(saved.look),
+   voice:Voices.storeProfile(saved.voice).voice,active:true,scripts:[]};
+  people().push(newPerson);
+  selectedRole='person:'+(people().length-1);
+  collectRoles();renderRoles();
+  return newPerson;
+ }
+ function storeStory(value){
+  if(bank){
+   if(!profile())throw Error('請選擇已儲存的角色。');
+   if(Array.isArray(draft))draft={questions:draft};
+   draft.stories={...draft.stories,[profileId()]:value};
+  }else (person()??addLegacyRole()).story=value;
+ }
+ async function validateEdits(){
+  if([...editedScenes].some(scene=>!scene.jp?.trim()))throw Error('請補齊新增或編輯過的劇情台詞。');
+  if(!editedScripts.size)return;
+  await loadItems();
+  for(const value of editedScripts){
+   const script=Scripts.readScript(value,0);
+   if(!Scripts.playable(script))throw Error('請補齊新增或編輯過的對話。');
+  }
+ }
+ async function load(id){
+  busy=true;fields.disabled=scenario.disabled=save.disabled=true;
+  status.textContent='載入劇本中…';
+  try{
+   const entry=entryFor(id);
+   const content=entry?.content??(await CharacterLibrary.readScenario(id)).content;
+   const isBank=isBankContent(content);
+   draft=structuredClone(original=content);
+   editedScripts.clear();editedScenes.clear();
+   loadedId=id;
+   bank=isBank;
+   collectRoles();
+   const characterId=bank?questions()[0]?.character:null;
+   const selected=roles.find(role=>role.key===selectedRole&&role.key.startsWith('profile:'));
+   const assigned=roles.find(role=>role.key==='profile:'+characterId);
+   selectedRole=(selected??assigned??roles[0])?.key??'';
+   page=Math.max(0,Math.floor(roles.findIndex(role=>role.key===selectedRole)/pageSize));
+   renderRoles();
+   renderContent();
+   status.textContent=canSave()?'':'已載入唯讀劇本。可使用本機角色管理服務儲存。';
+  }catch(error){
+   if(loadedId!==undefined)scenario.value=loadedId;
+   status.textContent=error.message;
+  }finally{busy=false;fields.disabled=!draft;save.disabled=!draft||!canSave();scenario.disabled=!scenario.options.length}
+ }
+ async function action(work){
+  if(busy)return false;
+  busy=true;fields.disabled=scenario.disabled=save.disabled=true;
+  try{await work();status.textContent='';return true}
+  catch(error){status.textContent=error instanceof SyntaxError?'JSON 格式有誤。':error.message;return false}
+  finally{busy=false;fields.disabled=!draft;save.disabled=!draft||!canSave();scenario.disabled=!scenario.options.length}
+ }
+ const canSwitch=()=>!pending()||confirm('切換劇本會捨棄未儲存的變更。要繼續嗎？');
+ scenario.onchange=()=>{
+  if(!canSwitch()){scenario.value=loadedId;return}
+  load(scenario.value);
+ };
+ async function openExisting(file,handle){
+  const content=JSON.parse(await file.text());
+  isBankContent(content);
+  manual={id:'manual',name:file.name,content,handle};
+  scenarioOptions('manual');
+  await load('manual');
+ }
+ openFile.onclick=async()=>{
+  if(busy||!canSwitch())return;
+  if(typeof window.showOpenFilePicker!=='function'){fileInput.click();return}
+  try{
+   const [handle]=await window.showOpenFilePicker({types:[{description:'JSON',accept:{'application/json':['.json']}}]});
+   await openExisting(await handle.getFile(),handle);
+  }catch(error){
+   if(error.name==='SecurityError')fileInput.click();
+   else if(error.name!=='AbortError')status.textContent=error instanceof SyntaxError?'劇本 JSON 格式有誤。':error.message;
+  }
+ };
+ fileInput.onchange=async()=>{
+  const file=fileInput.files[0];fileInput.value='';
+  if(!file)return;
+  try{await openExisting(file)}catch(error){status.textContent=error instanceof SyntaxError?'劇本 JSON 格式有誤。':error.message}
+ };
+ function selectRole(next){
+  if(busy||next===selectedRole)return;
+  Voices.stop();selectedRole=next;renderRoles();
+  if(draft)renderContent();
+ }
+ el('addStoryDialogue').onclick=()=>action(()=>{
+   const list=bank?questions():((person()??addLegacyRole()).scripts??=[]);
+   const value=bank?{qtype:'choice',topic:'chat',character:profileId(),qns:[''],ans:['',''],correct:1}:
+    {lines:[{qns:'',cn:''},{qns:'',cn:''},{qns:'',cn:''}]};
+   list.push(value);editedScripts.add(value);
+   renderDialogue(value);refreshVoicePanel();
+ });
+ el('addStoryScene').onclick=()=>action(()=>{
+  const value=story()??{scenes:[]};
+  const scene={id:crypto.randomUUID(),jp:'',answers:[]};
+  (value.scenes??=[]).push(scene);editedScenes.add(scene);
+  storeStory(value);renderStory(scene);
+ });
+ save.onclick=async()=>{
+  if(!canSave()||!pending()||!await action(validateEdits))return;
+  busy=true;fields.disabled=scenario.disabled=save.disabled=true;
+  status.textContent='儲存中…';
+  try{
+   const entry=entryFor(loadedId);
+   if(entry.handle){
+    const file=await entry.handle.getFile();
+    if(json(JSON.parse(await file.text()))!==json(original))throw Error('劇本已被修改，請重新開啟。');
+    const writable=await entry.handle.createWritable();
+    try{await writable.write(json(draft));await writable.close()}
+    catch(error){await writable.abort().catch(()=>{});throw error}
+    entry.content=original=structuredClone(draft);
+   }else{
+    const {content}=await CharacterLibrary.updateScenario(loadedId,draft,original);
+    original=content;
+   }
+   editedScripts.clear();editedScenes.clear();
+   status.textContent='已儲存劇本。';
+  }catch(error){status.textContent=error.message}
+  finally{busy=false;fields.disabled=scenario.disabled=false;save.disabled=!canSave()}
+ };
+ el('manageStoryRoles').onclick=()=>el('openCharacters').click();
+ el('storyPrev').onclick=()=>{page--;renderRoles()};
+ el('storyNext').onclick=()=>{page++;renderRoles()};
+ const tabs=el('storyTabs').querySelectorAll('button');
+ for(const tab of tabs)tab.onclick=()=>{
+  for(const entry of tabs){
+   entry.setAttribute('aria-pressed',String(entry===tab));
+   el(entry.getAttribute('aria-controls')).hidden=entry!==tab;
+  }
+  Voices.stop();
+ };
+ Cast.ready.then(()=>{castReady=true;if(roles.length)renderRoles()}).catch(()=>{});
+ return async()=>{
+  if(busy)return;
+  busy=true;fields.disabled=scenario.disabled=save.disabled=true;
+  status.textContent='載入劇本清單中…';
+  CharacterLibrary.savedCharacters().then(saved=>{
+   profiles=saved;
+   collectRoles();
+   if(!roles.some(role=>role.key===selectedRole)){
+    const id=draft&&bank?questions()[0]?.character:null;
+    const assigned=roles.find(role=>role.key==='profile:'+id);
+    selectedRole=(assigned??roles[0])?.key??'';
+    page=Math.max(0,Math.floor(roles.findIndex(role=>role.key===selectedRole)/pageSize));
+    if(draft)renderContent();
+   }
+   renderRoles();
+  }).catch(()=>renderRoles());
+  try{
+   catalog=await CharacterLibrary.storyCatalog();
+   scenarioOptions(loadedId);
+   if(!scenario.options.length)throw Error('找不到劇本清單。請按「開啟既有 JSON」選擇劇本。');
+   if(!draft){
+    const selectedId=editorTarget?.page==='edit-story'?editorTarget.id:scenario.value;
+    if(!entryFor(selectedId))throw Error('找不到選取的劇本。');
+    scenario.value=selectedId;
+    await load(selectedId);
+    return;
+   }
+   collectRoles();renderRoles();
+   refreshVoicePanel();
+   status.textContent=canSave()?'':'已載入唯讀劇本。可使用本機角色管理服務儲存。';
+  }catch(error){status.textContent=error.message}
+  finally{busy=false;fields.disabled=!draft;save.disabled=!draft||!canSave();scenario.disabled=!scenario.options.length}
+ };
+})();
+
+</script><script>
+let editingCharacters;
+function initCharacterEditor(){
+ return editingCharacters??=CharacterLibrary.initCharacters().then(async message=>{
+  document.getElementById('roleSource').textContent=message;
+  for(const path of ['js/voice-editor.js','js/script-editor.js','js/editor.js'])await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src=path;script.onload=resolve;script.onerror=()=>reject(Error('無法載入角色編輯器'));document.body.append(script)
+  });
+ }).catch(error=>{
+  document.getElementById('notice').textContent=error.message;
+  editingCharacters=null;
+ });
+}
+startQuestionBankEditor(initCharacterEditor);
+</script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wdth,wght@75..125,500..700&family=Huninn&display=swap');
+
+body,button,input,select,textarea,h1,h2,h3{font-family:'Fredoka','Huninn',sans-serif!important}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--std);outline-offset:2px}
+
+/* 頂部：標題、太陽、便條紙 */
+.workspaceTabs{align-items:flex-start;flex-wrap:wrap;gap:0;margin:0 auto;padding:0 24px;border:0}
+.workspaceTabs::before{content:none}
+.workspaceTabs h1{margin:18px 0 0;font-size:44px;line-height:1;font-weight:700;font-stretch:110%;color:var(--std)}
+.workspaceTabs #sun{margin:0 24px 0 10px;padding:30px 4px 0;border:0;background:none;box-shadow:none;font-size:34px;line-height:1;color:var(--std);position:relative}
+#sun::before{content:"";position:absolute;left:50%;top:0;height:32px;border-left:2px solid var(--fg)}
+.workspaceTabs>button:not(#sun),.workspaceTabs>a,.workspaceTabs button[aria-pressed=true]:not(#sun){height:52px;padding:22px 18px 0;border:0;border-radius:0 0 4px 4px;background:var(--note);color:var(--fg);font-size:14px;line-height:1.4;box-shadow:0 3px 6px #0004;transform:none}
+.workspaceTabs>button[aria-pressed=true]:not(#sun){height:72px;padding-top:42px;background:var(--std);color:#fff}
+.workspaceTabs>a:hover{transform:none}
+
+/* 三欄版面 */
+#characterWorkspace:not([hidden]),#storyWorkspace:not([hidden]){display:grid;grid-template-columns:minmax(0,320px) minmax(0,560px) 240px;justify-content:center;align-items:start;gap:28px}
+.mid{min-width:0}
+@media(max-width:949px){#characterWorkspace:not([hidden]),#storyWorkspace:not([hidden]){grid-template-columns:minmax(0,1fr);justify-items:center}.mid{width:100%}}
+
+/* 左：名字在人物後面，只有背景圖框 */
+.preview{width:100%!important;max-width:340px;padding:0;background:none;border:0;box-shadow:none;isolation:isolate}
+.preview::before{content:"";position:absolute;z-index:0;left:0;right:0;top:32%;height:52%;background:var(--note) url("../assets/background/1.jpeg") center/cover;border:2px solid var(--line)}
+.vMarquee,#rollName:disabled{display:none}
+#editor,.storyPortraitName{z-index:1;justify-content:center;flex-direction:column;gap:0;margin:0;padding:0;background:none;border:0;box-shadow:none;animation:none;color:var(--fg)}
+#personName,.storyPortraitName{width:100%;text-align:center;font-size:52px;font-weight:700;color:var(--fg)}
+#personName::placeholder{color:var(--muted)}
+#rollName{position:absolute;top:100%;right:0;background:none;border:0;color:var(--muted)}
+#c,#storyPortraitCanvas{z-index:2;width:100%;margin:-48px 0 0;background:none;border:0;box-shadow:none}
+
+/* 中：人頭＋下方便條分頁 */
+.bar{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;border-bottom:2px solid var(--line)}
+.bar .avatarStrip{margin:0;grid-template-columns:repeat(4,56px);gap:0}
+.bar #studioTabs,.bar #storyTabs{margin:0;border:0;gap:4px;align-items:flex-end}
+.bar #studioTabs button,.bar #storyTabs button{height:36px;min-width:72px;border:0;border-radius:4px 4px 0 0;background:var(--note);color:var(--fg)}
+.bar #studioTabs button[aria-pressed=true],.bar #storyTabs button[aria-pressed=true]{height:50px;background:var(--std);color:#fff}
+#studio,#storyStudio{width:100%!important;background:none;border:2px solid var(--line);border-top:0;box-shadow:none}
+#studio::after,.panelHeader h2,.panelHeader h3{display:none}
+.panelHeader{justify-content:flex-end;border:0;margin:0;padding:0}
+#studio .lookField,#studio .lookField.locked,#storyStudio .bankStep{border:0;background:none;padding:8px 4px}
+.lookField.locked::after{content:none}
+.lookField.locked label{color:var(--std);text-decoration:underline}
+#voicePanel :not(input,select,button,textarea){border:0;background:none;box-shadow:none}
+#lockMode,#go,#lockMode[aria-pressed=false]{background:none;border:0;color:var(--muted)}
+#lockMode[aria-pressed=true]{color:var(--std)}
+.swatchBtn[aria-pressed=true]{outline-color:var(--std)}
+
+/* 右：下拉選單、相連頭像、儲存 */
+#rosterPanel,#storyRosterPanel{width:240px!important;padding:0;background:none;border:0;box-shadow:none}
+#rosterPanel .panelHeader,#storyRosterPanel .panelHeader,.rosterTools:not(#storyRosterPages),#roleFile,#manageStoryRoles{display:none}
+.menu,#storyScenario{width:100%;margin:0 0 16px;padding:10px;border:2px solid var(--line);background:var(--card);color:var(--fg);font-weight:700}
+#openStoryFile{margin-bottom:12px;background:none;border:0;color:var(--muted)}
+#roster,#storyRoster{gap:0;padding:1px 0 0 1px}
+#roster .entry,#storyRoster .entry{margin:-1px 0 0 -1px;border:2px solid var(--line);background:none}
+#roster .entry.selected,#storyRoster .entry.selected{border-color:var(--std);z-index:1}
+.entry .secondary{display:none}
+#rosterPages{border:0}
+#rosterPages button{background:none;border:0;color:var(--muted)}
+#save,#save:not(.ready),#saveStory,#saveBankScript,.bankStep #saveBankScript:enabled,.bankStep #saveBankScript:disabled{display:block;margin:16px 0 0 auto;padding:10px 28px;background:var(--std);color:#fff;border:0;border-radius:6px;font-size:18px}
+.bankStep #saveBankScript{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:10}
+#questionBankWorkspace>h2{display:none}
+#questionBankWorkspace{padding-bottom:96px}
+
+/* 中間只留一個外框：內容的框線全部移除（含配音區） */
+#studio *,#studio *::before,#studio *::after,#voicePanel,#voicePanel *,#voicePanel *::before,#voicePanel *::after{border:0!important;box-shadow:none!important}
+#voicePanel :not(input,select,button,textarea,option){background:none!important}
+#studio :is(select,textarea,input:not([type=range],[type=checkbox],[type=radio])),#voicePanel button{background:var(--note)!important;color:var(--fg)!important;border-radius:4px}
+#voicePanel button[aria-pressed=true]{background:var(--std)!important;color:#fff!important}
+
+/* 中間不要底色 */
+#studio .lookField,#studio .lookField.locked,#studio :is(select,textarea,input:not([type=range],[type=checkbox],[type=radio])),#voicePanel button,#voicePanel :not(input,option),#voicePanel button[aria-pressed=true]{background:transparent!important}
+#studio option,#voicePanel option{background:var(--card);color:var(--fg)}
+#voicePanel button[aria-pressed=true]{color:var(--std)!important;text-decoration:underline}
+
+/* 角色頁選取框（同劇情頁） */
+#roster .entry.picked{border:2px solid var(--std);z-index:1}
+#roster:has(.picked) .entry.selected:not(.picked){border-color:var(--line)}
+
+/* 四個頭像放大一倍 */
+@media(min-width:950px){#characterWorkspace:not([hidden]),#storyWorkspace:not([hidden]){grid-template-columns:minmax(0,320px) minmax(0,600px) 240px}}
+.bar .avatarStrip{flex:1;min-width:0;grid-template-columns:repeat(4,minmax(0,112px))}
+.bar #studioTabs,.bar #storyTabs{flex:none}
+.bar #studioTabs button,.bar #storyTabs button{min-width:64px}
+
+/* 名字單行；人物壓在名字上，背景框不碰名字 */
+#editor,.storyPortraitName{height:72px;min-height:72px}
+#personName,.storyPortraitName{white-space:nowrap;overflow:hidden;line-height:72px;padding:0}
+#editor{z-index:1}
+#c,#storyPortraitCanvas{position:relative;z-index:2}
+.preview::before{top:max(32%,96px)}
+
+/* 日間標準色：螢光綠，上面配深色字 */
+:root[data-theme=light] :is(.workspaceTabs>button[aria-pressed=true]:not(#sun),.bar nav button[aria-pressed=true],#save,#saveStory,#saveBankScript){color:#111!important}
+
+/* 全部直角 */
+*,*::before,*::after{border-radius:0!important}
+
+/* 滑過動畫 */
+button,.workspaceTabs>a,.entry{transition:transform .18s ease,height .18s ease,padding .18s ease,filter .18s ease!important}
+button:not(:disabled):hover{transform:translateY(-3px);filter:brightness(1.15)}
+.entry:hover{transform:scale(1.06);z-index:2}
+.workspaceTabs>button:not(#sun):hover,.workspaceTabs>a:hover{height:62px!important;padding-top:32px!important;transform:none!important}
+.workspaceTabs>button[aria-pressed=true]:not(#sun):hover{height:78px!important;padding-top:48px!important}
+.workspaceTabs #sun:hover{transform:none;rotate:20deg}
+.bar nav button:hover{transform:none!important;height:44px!important}
+.bar nav button[aria-pressed=true]:hover{height:54px!important}
+.swatchBtn:not(:disabled):hover{transform:scale(1.25)}
+@media(prefers-reduced-motion:reduce){button,.workspaceTabs>a,.entry{transition:none!important}}
+
+/* 儲存貼齊畫面右緣 */
+#save,#save:not(.ready),#saveStory,#saveBankScript,.bankStep #saveBankScript{position:fixed!important;right:0!important;bottom:calc(20px + env(safe-area-inset-bottom,0px));margin:0!important;z-index:10}
+#save:hover:not(:disabled),#saveStory:hover:not(:disabled),#saveBankScript:hover:not(:disabled){transform:none;padding-right:44px!important}
+#characterWorkspace,#storyWorkspace{padding-bottom:96px!important}
+
+/* 上方標籤伸長時，用負邊距抵銷，下面內容不跟著移動 */
+.workspaceTabs>button:not(#sun):hover,.workspaceTabs>a:hover{margin-bottom:-10px}
+.workspaceTabs>button[aria-pressed=true]:not(#sun):hover{margin-bottom:-6px}
+
+/* 角色列表：正方形半身 */
+.entry canvas.body{image-rendering:pixelated;aspect-ratio:1/1}
+.entry canvas.body~canvas,.entry canvas:has(~canvas.body){display:none!important}
+
+/* 上方列固定高度，標籤怎麼伸長都不會推動頁面 */
+.workspaceTabs{height:88px;flex-wrap:nowrap}
+.workspaceTabs>button:not(#sun):hover,.workspaceTabs>a:hover,.workspaceTabs>button[aria-pressed=true]:not(#sun):hover{margin-bottom:0!important}
+.workspaceTabs>button[aria-pressed=true]:not(#sun):hover{height:72px!important;padding-top:42px!important}
+@media(max-width:699px){.workspaceTabs{height:auto;flex-wrap:wrap}}
+
+/* 半身像貼齊框線 */
+#roster .entry,#storyRoster .entry,#roster .selectPerson,#storyRoster .selectPerson{padding:0!important}
+.entry canvas.body{width:100%;height:100%}
+
+/* 太陽月亮微微晃動 */
+.workspaceTabs #sun,.workspaceTabs #sun:hover{transform-origin:50% 0;animation:sway 3s ease-in-out infinite;rotate:none}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.workspaceTabs #sun{animation:none}}
+
+/* 下拉選單：兩條線吊掛，線長同太陽月亮（32px） */
+.workspaceTabs{max-width:1256px;padding:0 20px}
+.hang{display:none;position:relative;width:240px;margin-left:auto;padding-top:32px}
+.hang::before,.hang::after{content:"";position:absolute;top:0;height:32px;border-left:2px solid var(--fg)}
+.hang::before{left:48px}.hang::after{right:48px}
+.hang select{width:100%;margin:0}
+body:has(#characterWorkspace:not([hidden])) .hang.chars{display:block}
+
+/* 配音頁：完全透明 */
+#studio #voicePanel,#studio #voicePanel *:not(option),#studio #voicePanel *::before,#studio #voicePanel *::after{background:transparent!important;background-image:none!important}
+
+/* 簡約滑桿：細線＋直角滑塊 */
+#studio input[type=range]{-webkit-appearance:none!important;appearance:none!important;height:20px;padding:0;background:transparent!important;accent-color:var(--std);cursor:pointer}
+#studio input[type=range]::-webkit-slider-runnable-track{-webkit-appearance:none;height:2px;background:var(--line)!important;border:0;box-shadow:none}
+#studio input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:8px;height:18px;margin-top:-8px;background:var(--std)!important;border:0;border-radius:0;box-shadow:none;transition:transform .15s}
+#studio input[type=range]:hover::-webkit-slider-thumb{transform:scaleY(1.25)}
+#studio input[type=range]::-moz-range-track{height:2px;background:var(--line);border:0}
+#studio input[type=range]::-moz-range-progress{height:2px;background:var(--std)}
+#studio input[type=range]::-moz-range-thumb{width:8px;height:18px;background:var(--std);border:0;border-radius:0}
+
+/* 題庫：三區塊橫排，各區標題對齊在最上方 */
+#questionBankWorkspace:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch;max-width:1256px;margin:0 auto;padding:28px 20px 96px}
+#questionBankWorkspace>.bankStep{min-width:0;margin:0}
+#questionBankWorkspace>.bankStep>h3{margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--std);font-size:18px}
+#questionBankWorkspace input[type=file]{max-width:100%}
+#questionBankWorkspace>#bankCopyFallback{grid-column:1/-1}
+#questionBankWorkspace>#bankCopyFallback[hidden]{display:none}
+@media(max-width:899px){#questionBankWorkspace:not([hidden]){grid-template-columns:minmax(0,1fr)}}

@@ -1,0 +1,1164 @@
+{
+  "name": "night_01_N3_convenience_store_game",
+  "scenarioId": "2bafb3c07a0f4e139af8b0fc93d0f331",
+  "revision": 1,
+  "silent": true,
+  "trainingNight": {
+    "night_id": "night_01",
+    "title": "第一夜：便利店的夜班",
+    "language_level": "JLPT_N3",
+    "customer_count": 10,
+    "design": {
+      "learning_content_ratio": 70,
+      "story_ratio": 30,
+      "integration_method": "B",
+      "description": "以題庫考查的文法與詞彙為核心，將適合的知識點改寫成自然的超商對話；劇情只作為顧客互動背景，不改變學習目標。"
+    },
+    "source": {
+      "file": "N3-正確解答-Answer-解析（PDF）.pdf",
+      "exam": "2018年07月 日本語能力試験 N3",
+      "note": "來源是正確解答與解析 PDF，不是完整原始試題卷。第14至18題的語序題可依 PDF 還原；詞彙題只保留 PDF 明確提供的考查詞與意思，再改寫成超商情境。沒有把缺失的原始題幹或選項假裝成原題。"
+    },
+    "end_of_night": {
+      "event": "店內恢復安靜，店員在筆記本中整理今晚遇到的日文。",
+      "review": [
+        "にとって",
+        "何度～ても",
+        "～せいで",
+        "～ほど～ない",
+        "～たび（に）",
+        "どちらになさいますか",
+        "機械（きかい）",
+        "原料（げんりょう）",
+        "しぼる",
+        "区別（くべつ）"
+      ],
+      "story_hook": "最後一位顧客似乎認識店員，下一夜再揭露兩人的關係。"
+    },
+    "implementation_notes": [
+      "本 JSON 是獨立測試資料，不依賴原本的《測試劇本.json》。",
+      "題庫原樣部分：語法問題2的第14至18題保留原句與選項順序，僅以 JSON 欄位表達正確排序。",
+      "情境改寫部分：詞彙題從 PDF 明確列出的考查詞彙挑選，改寫成超商對話；不得標示為原題逐字題。",
+      "PDF 未提供完整原始試卷的所有日文題幹與選項，因此本檔不補造缺失的原題內容。",
+      "答錯時建議只回饋當前顧客的結果，不直接中斷整晚；夜班結束再統計總成績與錯題。"
+    ]
+  },
+  "people": [
+    {
+      "id": "night_01-C01",
+      "name": "一般顧客",
+      "active": true,
+      "look": {
+        "ht": 1,
+        "head": 6,
+        "hair": 4,
+        "eye": 3,
+        "mouth": 3,
+        "body": 7,
+        "skin": 0,
+        "hc": 4
+      },
+      "scripts": [
+        {
+          "id": "night_01-C01-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "弁当",
+              "price": 498
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 498,
+          "ready": false,
+          "lines": [
+            {
+              "text": "弁当を一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "お会計ですね。",
+              "correct": true,
+              "cn": "您要結帳對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "お買い物はまだですね。",
+              "correct": false,
+              "cn": "您還沒買完對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "返品ですね。",
+              "correct": false,
+              "cn": "您要退貨對吧。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C01",
+        "arrival_order": 1,
+        "customer_type": "一般顧客",
+        "scene": "顧客購買便當，詢問店員應該選哪一款。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "お弁当は、AとBのどちらになさいますか。",
+            "zh": "便當要選A還是B呢？"
+          },
+          {
+            "speaker": "staff",
+            "jp": "Aをお願いします。",
+            "zh": "請給我A。"
+          }
+        ],
+        "challenge": {
+          "type": "expression_choice",
+          "prompt_jp": "店員向顧客詢問選擇時，哪個說法最符合服務業敬語？",
+          "options": [
+            {
+              "id": 1,
+              "text": "どちらにする？"
+            },
+            {
+              "id": 2,
+              "text": "どちらになさいますか。"
+            },
+            {
+              "id": 3,
+              "text": "どちらをしたいですか。"
+            },
+            {
+              "id": 4,
+              "text": "どちらにいるですか。"
+            }
+          ],
+          "correct_option": 2,
+          "answer_note_zh": "「どちらになさいますか」是服務業常用的尊敬表達。"
+        },
+        "source": {
+          "question": "語法問題1-7",
+          "handling": "依 PDF 解析中的服務業敬語考點改寫情境；不是原題逐字重現。"
+        },
+        "story_beat": "無"
+      }
+    },
+    {
+      "id": "night_01-C02",
+      "name": "趕時間的上班族",
+      "active": true,
+      "look": {
+        "ht": 0,
+        "head": 8,
+        "hair": 9,
+        "eye": 0,
+        "mouth": 9,
+        "body": 8,
+        "skin": 0,
+        "hc": 5
+      },
+      "scripts": [
+        {
+          "id": "night_01-C02-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "ノート",
+              "price": 180
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 180,
+          "ready": false,
+          "lines": [
+            {
+              "text": "ノートを一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "かしこまりました。お会計します。",
+              "correct": true,
+              "cn": "好的，為您結帳。"
+            },
+            {
+              "type": "ans",
+              "text": "チケットを発券します。",
+              "correct": false,
+              "cn": "我來為您印票。"
+            },
+            {
+              "type": "ans",
+              "text": "返品ですね。",
+              "correct": false,
+              "cn": "您要退貨對吧。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C02",
+        "arrival_order": 2,
+        "customer_type": "趕時間的上班族",
+        "scene": "顧客一邊看手機，一邊請店員幫忙確認商品資訊。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "この商品は、私にとって毎朝必要なものなんです。",
+            "zh": "這個商品對我來說是每天早上必需的東西。"
+          }
+        ],
+        "challenge": {
+          "type": "sentence_order",
+          "prompt_jp": "請將選項排成正確句子。",
+          "sentence_template": "私（　）人生（　）いちばん大切なのは家族の幸せだ。",
+          "tokens": [
+            {
+              "id": 1,
+              "text": "で"
+            },
+            {
+              "id": 2,
+              "text": "人生"
+            },
+            {
+              "id": 3,
+              "text": "にとって"
+            },
+            {
+              "id": 4,
+              "text": "いちばん大切な"
+            }
+          ],
+          "correct_order": [
+            3,
+            2,
+            1,
+            4
+          ],
+          "completed_sentence": "私にとって人生でいちばん大切なのは家族の幸せだ。",
+          "answer_note_zh": "「にとって」表示「對……而言」。"
+        },
+        "source": {
+          "question": "語法問題2-14",
+          "handling": "保留題庫原句與選項，轉成店員夜班中的語序挑戰。"
+        },
+        "story_beat": "無"
+      }
+    },
+    {
+      "id": "night_01-C03",
+      "name": "熟客",
+      "active": true,
+      "look": {
+        "ht": 0,
+        "head": 5,
+        "hair": 2,
+        "eye": 7,
+        "mouth": 4,
+        "body": 7,
+        "skin": 1,
+        "hc": 1
+      },
+      "scripts": [
+        {
+          "id": "night_01-C03-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "緑茶",
+              "price": 150
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 150,
+          "ready": false,
+          "lines": [
+            {
+              "text": "緑茶を一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "お会計ですね。",
+              "correct": true,
+              "cn": "您要結帳對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "お買い物はまだですね。",
+              "correct": false,
+              "cn": "您還沒買完對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "チケットを発券します。",
+              "correct": false,
+              "cn": "我來為您印票。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C03",
+        "arrival_order": 3,
+        "customer_type": "熟客",
+        "scene": "熟客買了同一款飲料，順口提起自己每次看到這款飲料都會想起某個人。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "この飲み物を見るたび、昔のことを思い出すんです。",
+            "zh": "每次看到這款飲料，就會想起以前的事。"
+          },
+          {
+            "speaker": "staff",
+            "jp": "そうなんですね。",
+            "zh": "原來如此。"
+          }
+        ],
+        "challenge": {
+          "type": "sentence_order",
+          "prompt_jp": "請將選項排成正確句子。",
+          "sentence_template": "この映画は昔から大好きで今まで（　）（　）（　）（　）感動して泣いてしまう。",
+          "tokens": [
+            {
+              "id": 1,
+              "text": "見ても"
+            },
+            {
+              "id": 2,
+              "text": "何度も"
+            },
+            {
+              "id": 3,
+              "text": "見たけれど"
+            },
+            {
+              "id": 4,
+              "text": "何度"
+            }
+          ],
+          "correct_order": [
+            2,
+            3,
+            4,
+            1
+          ],
+          "completed_sentence": "この映画は昔から大好きで今まで何度も見たけれど何度見ても感動して泣いてしまう。",
+          "answer_note_zh": "「何度見ても」表示「無論看幾次都……」。"
+        },
+        "source": {
+          "question": "語法問題2-15",
+          "handling": "保留題庫原句與選項；顧客對話僅作情境引入。"
+        },
+        "story_beat": "熟客似乎認識夜班店員，留下第一個伏筆。"
+      }
+    },
+    {
+      "id": "night_01-C04",
+      "name": "附近住戶",
+      "active": true,
+      "look": {
+        "ht": 1,
+        "head": 1,
+        "hair": 3,
+        "eye": 2,
+        "mouth": 8,
+        "body": 2,
+        "skin": 2,
+        "hc": 1
+      },
+      "scripts": [
+        {
+          "id": "night_01-C04-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "飲料水",
+              "price": 100
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 100,
+          "ready": false,
+          "lines": [
+            {
+              "text": "飲料水を一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "お会計ですね。",
+              "correct": true,
+              "cn": "您要結帳對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "チケットを発券します。",
+              "correct": false,
+              "cn": "我來為您印票。"
+            },
+            {
+              "type": "ans",
+              "text": "返品ですね。",
+              "correct": false,
+              "cn": "您要退貨對吧。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C04",
+        "arrival_order": 4,
+        "customer_type": "附近住戶",
+        "scene": "顧客抱怨最近住家附近車聲很吵，順便買耳塞。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "新しい家は駅に近くて便利ですが、大通り側に窓があるせいで、車の音がうるさいんです。",
+            "zh": "新家離車站很近很方便，但因為窗戶在大馬路那一側，所以車聲很吵。"
+          }
+        ],
+        "challenge": {
+          "type": "sentence_order",
+          "prompt_jp": "請將選項排成正確句子。",
+          "sentence_template": "新しい家は駅に近くて便利なのだが、窓が（　）（　）（　）（　）聞こえてきて、うるさいと感じることがある。",
+          "tokens": [
+            {
+              "id": 1,
+              "text": "ある"
+            },
+            {
+              "id": 2,
+              "text": "大通り側に"
+            },
+            {
+              "id": 3,
+              "text": "せいで"
+            },
+            {
+              "id": 4,
+              "text": "車の音が"
+            }
+          ],
+          "correct_order": [
+            2,
+            1,
+            3,
+            4
+          ],
+          "completed_sentence": "新しい家は駅に近くて便利なのだが、窓が大通り側にあるせいで車の音が聞こえてきて、うるさいと感じることがある。",
+          "answer_note_zh": "「～せいで」表示因為前項而造成不好的結果。"
+        },
+        "source": {
+          "question": "語法問題2-16",
+          "handling": "保留題庫原句與選項。"
+        },
+        "story_beat": "無"
+      }
+    },
+    {
+      "id": "night_01-C05",
+      "name": "常買晚餐的顧客",
+      "active": true,
+      "look": {
+        "ht": 1,
+        "head": 4,
+        "hair": 7,
+        "eye": 5,
+        "mouth": 5,
+        "body": 1,
+        "skin": 2,
+        "hc": 0
+      },
+      "scripts": [
+        {
+          "id": "night_01-C05-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "弁当",
+              "price": 498
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 498,
+          "ready": false,
+          "lines": [
+            {
+              "text": "弁当を一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "かしこまりました。お会計します。",
+              "correct": true,
+              "cn": "好的，為您結帳。"
+            },
+            {
+              "type": "ans",
+              "text": "チケットを発券します。",
+              "correct": false,
+              "cn": "我來為您印票。"
+            },
+            {
+              "type": "ans",
+              "text": "お買い物はまだですね。",
+              "correct": false,
+              "cn": "您還沒買完對吧。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C05",
+        "arrival_order": 5,
+        "customer_type": "常買晚餐的顧客",
+        "scene": "顧客稱讚店員推薦的漢堡排便當。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "この店のお弁当はおいしいですね。",
+            "zh": "這家店的便當真好吃。"
+          },
+          {
+            "speaker": "staff",
+            "jp": "ありがとうございます。",
+            "zh": "謝謝您。"
+          }
+        ],
+        "challenge": {
+          "type": "sentence_order",
+          "prompt_jp": "請將選項排成正確句子。",
+          "sentence_template": "林さんは奥さんの（　）（　）（　）（　）はないとよく言っている。",
+          "tokens": [
+            {
+              "id": 1,
+              "text": "作る"
+            },
+            {
+              "id": 2,
+              "text": "ほど"
+            },
+            {
+              "id": 3,
+              "text": "ハンバーグ"
+            },
+            {
+              "id": 4,
+              "text": "おいしいもの"
+            }
+          ],
+          "correct_order": [
+            1,
+            3,
+            2,
+            4
+          ],
+          "completed_sentence": "林さんは奥さんの作るハンバーグほどおいしいものはないとよく言っている。",
+          "answer_note_zh": "「～ほど～ない」表示沒有比……更……。"
+        },
+        "source": {
+          "question": "語法問題2-17",
+          "handling": "保留題庫原句與選項；超商便當對話只作為情境。"
+        },
+        "story_beat": "無"
+      }
+    },
+    {
+      "id": "night_01-C06",
+      "name": "女性熟客",
+      "active": true,
+      "look": {
+        "ht": 0,
+        "head": 3,
+        "hair": 0,
+        "eye": 9,
+        "mouth": 0,
+        "body": 5,
+        "skin": 0,
+        "hc": 1
+      },
+      "scripts": [
+        {
+          "id": "night_01-C06-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "メロンパン",
+              "price": 150
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 150,
+          "ready": false,
+          "lines": [
+            {
+              "text": "メロンパンを一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "はい、商品を確認します。",
+              "correct": true,
+              "cn": "好的，我來確認商品。"
+            },
+            {
+              "type": "ans",
+              "text": "お買い物はまだですね。",
+              "correct": false,
+              "cn": "您還沒買完對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "返品ですね。",
+              "correct": false,
+              "cn": "您要退貨對吧。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C06",
+        "arrival_order": 6,
+        "customer_type": "女性熟客",
+        "scene": "女性熟客買了兩杯咖啡，提到某間餐廳是她和丈夫第一次約會的地方。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "この店に来るたび、夫との初めてのデートを思い出します。",
+            "zh": "每次來這家店，都會想起和丈夫第一次約會。"
+          }
+        ],
+        "challenge": {
+          "type": "sentence_order",
+          "prompt_jp": "請將選項排成正確句子。",
+          "sentence_template": "（　）このレストランで（　）（　）（　）のことを思い出す。",
+          "tokens": [
+            {
+              "id": 1,
+              "text": "食事をするたび"
+            },
+            {
+              "id": 2,
+              "text": "妻との初めてのデートで"
+            },
+            {
+              "id": 3,
+              "text": "来たとき"
+            },
+            {
+              "id": 4,
+              "text": "このレストランで"
+            }
+          ],
+          "correct_order": [
+            4,
+            1,
+            2,
+            3
+          ],
+          "completed_sentence": "このレストランで食事をするたび妻との初めてのデートで来たときのことを思い出す。",
+          "answer_note_zh": "「～たび（に）」表示每當……就……。"
+        },
+        "source": {
+          "question": "語法問題2-18",
+          "handling": "保留題庫原句與選項；顧客對話作為情境引入。"
+        },
+        "story_beat": "她離開前看了店員一眼，似乎想說什麼，卻沒有開口。"
+      }
+    },
+    {
+      "id": "night_01-C07",
+      "name": "趕著上班的顧客",
+      "active": true,
+      "look": {
+        "ht": 1,
+        "head": 0,
+        "hair": 8,
+        "eye": 0,
+        "mouth": 6,
+        "body": 7,
+        "skin": 0,
+        "hc": 5
+      },
+      "scripts": [
+        {
+          "id": "night_01-C07-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "ベーグル",
+              "price": 180
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 180,
+          "ready": false,
+          "lines": [
+            {
+              "text": "ベーグルを一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "お会計ですね。",
+              "correct": true,
+              "cn": "您要結帳對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "返品ですね。",
+              "correct": false,
+              "cn": "您要退貨對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "お買い物はまだですね。",
+              "correct": false,
+              "cn": "您還沒買完對吧。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C07",
+        "arrival_order": 7,
+        "customer_type": "趕著上班的顧客",
+        "scene": "收銀機突然故障，顧客等候時詢問是不是機器出了問題。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "レジの機械が故障したんですか。",
+            "zh": "收銀機器故障了嗎？"
+          },
+          {
+            "speaker": "staff",
+            "jp": "確認いたしますので、少々お待ちください。",
+            "zh": "我確認一下，請稍等。"
+          }
+        ],
+        "challenge": {
+          "type": "vocabulary_in_context",
+          "prompt_jp": "「機械（きかい）」的意思是哪一個？",
+          "options": [
+            {
+              "id": 1,
+              "text": "議会（ぎかい）"
+            },
+            {
+              "id": 2,
+              "text": "機械（きかい）"
+            },
+            {
+              "id": 3,
+              "text": "休日（きゅうじつ）"
+            },
+            {
+              "id": 4,
+              "text": "部分（ぶぶん）"
+            }
+          ],
+          "correct_option": 2,
+          "answer_note_zh": "機械：機器、機械。題庫詞彙問題1-4考查此詞。"
+        },
+        "source": {
+          "question": "詞彙問題1-4",
+          "handling": "依題庫明確提供的考查詞與意思，改寫為收銀機故障情境；選項整理自題庫詞彙。"
+        },
+        "story_beat": "無"
+      }
+    },
+    {
+      "id": "night_01-C08",
+      "name": "學生",
+      "active": true,
+      "look": {
+        "ht": 2,
+        "head": 2,
+        "hair": 5,
+        "eye": 6,
+        "mouth": 6,
+        "body": 4,
+        "skin": 2,
+        "hc": 0
+      },
+      "scripts": [
+        {
+          "id": "night_01-C08-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "プリン",
+              "price": 140
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 140,
+          "ready": false,
+          "lines": [
+            {
+              "text": "プリンを一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "はい、商品を確認します。",
+              "correct": true,
+              "cn": "好的，我來確認商品。"
+            },
+            {
+              "type": "ans",
+              "text": "返品ですね。",
+              "correct": false,
+              "cn": "您要退貨對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "お買い物はまだですね。",
+              "correct": false,
+              "cn": "您還沒買完對吧。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C08",
+        "arrival_order": 8,
+        "customer_type": "學生",
+        "scene": "學生買牛奶和起司，詢問牛奶是否可以用來製作乳製品。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "この牛乳は、チーズの原料にも使われていますか。",
+            "zh": "這款牛奶也會被用作起司的原料嗎？"
+          }
+        ],
+        "challenge": {
+          "type": "vocabulary_in_context",
+          "prompt_jp": "「原料（げんりょう）」最接近哪個意思？",
+          "options": [
+            {
+              "id": 1,
+              "text": "資源"
+            },
+            {
+              "id": 2,
+              "text": "原料"
+            },
+            {
+              "id": 3,
+              "text": "營養"
+            },
+            {
+              "id": 4,
+              "text": "基礎"
+            }
+          ],
+          "correct_option": 2,
+          "answer_note_zh": "原料：製作其他物品時使用的材料。題庫詞彙問題3-23考查此詞。"
+        },
+        "source": {
+          "question": "詞彙問題3-23",
+          "handling": "依題庫考查詞彙與原句意思改寫成商品詢問；不是原題逐字重現。"
+        },
+        "story_beat": "無"
+      }
+    },
+    {
+      "id": "night_01-C09",
+      "name": "夜班常客",
+      "active": true,
+      "look": {
+        "ht": 0,
+        "head": 6,
+        "hair": 5,
+        "eye": 5,
+        "mouth": 0,
+        "body": 6,
+        "skin": 0,
+        "hc": 2
+      },
+      "scripts": [
+        {
+          "id": "night_01-C09-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "緑茶",
+              "price": 150
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 150,
+          "ready": false,
+          "lines": [
+            {
+              "text": "緑茶を一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "お会計ですね。",
+              "correct": true,
+              "cn": "您要結帳對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "お買い物はまだですね。",
+              "correct": false,
+              "cn": "您還沒買完對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "返品ですね。",
+              "correct": false,
+              "cn": "您要退貨對吧。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C09",
+        "arrival_order": 9,
+        "customer_type": "夜班常客",
+        "scene": "一位常客買了鮮榨果汁，店員發現對方今天似乎心情不好。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "このジュースは、新鮮なオレンジをしぼって作ったんですか。",
+            "zh": "這款果汁是用新鮮橘子榨出來製作的嗎？"
+          },
+          {
+            "speaker": "staff",
+            "jp": "はい、そうです。",
+            "zh": "是的。"
+          }
+        ],
+        "challenge": {
+          "type": "vocabulary_in_context",
+          "prompt_jp": "「しぼって」來自哪個動詞？",
+          "options": [
+            {
+              "id": 1,
+              "text": "畳む（たたむ）"
+            },
+            {
+              "id": 2,
+              "text": "掴む（つかむ）"
+            },
+            {
+              "id": 3,
+              "text": "しぼる"
+            },
+            {
+              "id": 4,
+              "text": "押す（おす）"
+            }
+          ],
+          "correct_option": 3,
+          "answer_note_zh": "しぼる：榨取、擠出。題庫詞彙問題3-25考查此詞。"
+        },
+        "source": {
+          "question": "詞彙問題3-25",
+          "handling": "保留題庫考查的動詞與意思，改寫成商品情境。"
+        },
+        "story_beat": "常客問店員：「最近、眠れていないんですか。」暗示他注意到店員的疲憊。"
+      }
+    },
+    {
+      "id": "night_01-C10",
+      "name": "神秘熟客",
+      "active": true,
+      "look": {
+        "ht": 2,
+        "head": 3,
+        "hair": 7,
+        "eye": 5,
+        "mouth": 5,
+        "body": 4,
+        "skin": 0,
+        "hc": 0
+      },
+      "scripts": [
+        {
+          "id": "night_01-C10-checkout",
+          "kind": "simple",
+          "questionType": "checkout",
+          "order": [
+            {
+              "name": "チョコレート",
+              "price": 150
+            }
+          ],
+          "customOrder": true,
+          "bag": false,
+          "receipt": false,
+          "wanted": "",
+          "sum": 150,
+          "ready": false,
+          "lines": [
+            {
+              "text": "チョコレートを一つお願いします。"
+            },
+            {
+              "text": "袋はいりません。"
+            },
+            {
+              "type": "ans",
+              "text": "はい、商品を確認します。",
+              "correct": true,
+              "cn": "好的，我來確認商品。"
+            },
+            {
+              "type": "ans",
+              "text": "返品ですね。",
+              "correct": false,
+              "cn": "您要退貨對吧。"
+            },
+            {
+              "type": "ans",
+              "text": "チケットを発券します。",
+              "correct": false,
+              "cn": "我來為您印票。"
+            },
+            {
+              "text": "レシートはいりません。"
+            }
+          ]
+        }
+      ],
+      "training": {
+        "customer_id": "C10",
+        "arrival_order": 10,
+        "customer_type": "神秘熟客",
+        "scene": "打烊前，一位熟悉的女性顧客進店，買了咖啡與筆記本。她似乎認識店員，但店員想不起來。",
+        "dialogue": [
+          {
+            "speaker": "customer",
+            "jp": "この二つの言葉の違いを区別できますか。",
+            "zh": "你能分辨這兩個詞的差異嗎？"
+          },
+          {
+            "speaker": "staff",
+            "jp": "少し考えさせてください。",
+            "zh": "請讓我想一下。"
+          }
+        ],
+        "challenge": {
+          "type": "vocabulary_in_context",
+          "prompt_jp": "「区別（くべつ）」的意思是哪一個？",
+          "options": [
+            {
+              "id": 1,
+              "text": "各自前進"
+            },
+            {
+              "id": 2,
+              "text": "區別、分辨"
+            },
+            {
+              "id": 3,
+              "text": "識別"
+            },
+            {
+              "id": 4,
+              "text": "被分開"
+            }
+          ],
+          "correct_option": 2,
+          "answer_note_zh": "区別：區別、差異、分辨。題庫詞彙問題5-34考查此詞。"
+        },
+        "source": {
+          "question": "詞彙問題5-34",
+          "handling": "依題庫考查詞與意思改寫為對話；選項依 PDF 解析呈現。"
+        },
+        "story_beat": "她離開時說：「また明日。今度は、思い出してね。」留下感情線與身分謎團的伏筆。"
+      }
+    }
+  ],
+  "player": {}
+}

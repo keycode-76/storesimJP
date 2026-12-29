@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIMUUU</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&family=Huninn&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/theme.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--fg);font:15px/1.5 Fredoka,Huninn,sans-serif}
+header,main{max-width:1216px;margin:auto;padding:0 20px}
+header{display:flex;align-items:flex-start;height:88px}
+h1{margin:18px 24px 0 0;font-size:44px;line-height:1;color:var(--std);cursor:pointer}
+button{font:inherit;cursor:pointer;border:0;background:var(--note);color:var(--fg);padding:8px 20px;transition:transform .18s,height .18s}
+button:hover:not(:disabled){transform:translateY(-3px)}
+button:disabled{opacity:.4;cursor:default}
+header button{height:52px;padding-top:22px}
+header button:hover:not(:disabled){transform:none;height:60px}
+header button[aria-current=page]{height:72px;padding-top:42px;background:var(--std);color:var(--on)}
+#login{margin-left:auto}
+#homeTheme{position:relative;height:52px;margin-left:10px;padding:26px 6px 0;background:transparent;color:var(--std);font-size:30px;line-height:1}
+#homeTheme::before{content:"";position:absolute;top:0;left:50%;height:26px;border-left:2px solid var(--fg)}
+#homeTheme:hover{height:52px}
+#homeTheme:focus-visible{outline:2px solid var(--std);outline-offset:3px}
+h2{display:flex;gap:16px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.item{aspect-ratio:1;padding:0;border:2px solid var(--line);background:var(--card);overflow:hidden;position:relative}
+.item:hover{border-color:var(--std)}
+.item canvas,.big canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.item span{position:absolute;left:0;right:0;bottom:0;padding:4px;background:var(--note)}
+.roleCard{aspect-ratio:4/5;border:0;background:transparent}
+.roleCard canvas{display:block;object-fit:cover;object-position:center 24%;transform:scale(1.08)}
+.roleCard .roleName{bottom:6%;padding:0 6px;background:transparent;color:#fff;font-size:clamp(14px,2vw,20px);font-weight:700;overflow-wrap:anywhere;text-shadow:0 1px 2px #000,0 0 6px #000}
+.roleCard:focus-visible{outline:2px solid var(--std);outline-offset:3px}
+.detail{display:grid;grid-template-columns:minmax(0,360px) 1fr;gap:28px}
+.big{aspect-ratio:128/219;border:2px solid var(--line);background:var(--card)}
+.acts{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.acts [role=status]{margin:0}
+.primary{background:var(--std);color:var(--on)}
+@media(max-width:700px){.detail{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header></header>
+<main></main>
+<script src="js/cast.js"></script>
+<script src="js/library.js"></script>
+<script>
+const EDITOR='random.html';
+const header=document.querySelector('header'),main=document.querySelector('main');
+const el=(tag,props={},...kids)=>{const node=Object.assign(document.createElement(tag),props);node.append(...kids);return node};
+const go=hash=>{location.hash=hash};
+const button=(text,onclick,props={})=>el('button',{type:'button',textContent:text,onclick,...props});
+const themeButton=button('',null,{id:'homeTheme'});
+SimuuuTheme.bind(themeButton);
+const edit=hash=>{location.href=EDITOR+hash};
+function play(id){
+ const query=new URLSearchParams({portrait:'1',scenario:id});
+ location.href='parttime1.html?'+query;
+}
+const portrait=look=>{const c=el('canvas',{width:128,height:219});c.getContext('2d').drawImage(Cast.render(look),0,0);return c};
+let turn=0;
+
+async function show(){
+ const mine=++turn,[page='',raw='']=location.hash.slice(1).split('='),id=decodeURIComponent(raw);
+ const tab=(text,key)=>{
+  const entry=button(text,()=>go(key));
+  if(page===key)entry.setAttribute('aria-current','page');
+  return entry;
+ };
+ const listPage=page==='stories'||page==='chars';
+ const brand=el('h1',{textContent:'SIMUUU'});
+ if(!page)header.replaceChildren(brand,button('登入',()=>go('stories'),{id:'login'}),themeButton);
+ else if(listPage){brand.onclick=()=>go('');header.replaceChildren(brand,tab('劇本','stories'),tab('角色','chars'))}
+ else header.replaceChildren(button('← 返回',()=>go(page==='story'?'stories':'chars')));
+ main.replaceChildren();
+ if(!page){
+  main.append(el('h2',{textContent:'劇本'}));
+  try{
+   const published=await CharacterLibrary.publishedCatalog();
+   if(mine!==turn)return;
+   if(published.length)main.append(el('div',{className:'grid'},...published.map(item=>
+    button(item.name,()=>play('published:'+item.id),{className:'item'}))));
+   else main.append(el('p',{textContent:'還沒有公開的劇本。'}));
+  }catch(error){if(mine===turn)main.append(el('p',{textContent:error.message}))}
+  return;
+ }
+ const isStory=page.startsWith('stor');
+ try{
+  if(!isStory)await Cast.ready;
+  const list=isStory?await CharacterLibrary.storyCatalog():await CharacterLibrary.savedCharacters();
+  if(mine!==turn)return;
+  if(page==='stories'||page==='chars'){
+   main.append(el('h2',{},isStory?'劇本':'角色',button('＋ 新增',()=>edit(isStory?'#new-story':'#new-char'),
+    {className:'primary',disabled:!CharacterLibrary.localManagement})),
+    el('div',{className:'grid'},...list.map(item=>{
+     const card=button('',()=>go((isStory?'story=':'char=')+encodeURIComponent(item.id)),
+      {className:isStory?'item':'item roleCard',title:item.name});
+     if(!isStory&&item.look)card.append(portrait(item.look));
+     card.append(el('span',{className:isStory?'':'roleName',textContent:item.name}));
+     return card;
+    })));
+   if(!list.length)main.append(el('p',{textContent:'還沒有內容，按「新增」開始。'}));
+   return;
+  }
+  const item=list.find(entry=>String(entry.id)===id);
+  if(!item){go(isStory?'stories':'chars');return}
+  const big=el('div',{className:'big'});
+  if(!isStory&&item.look)big.append(portrait(item.look));
+  const message=el('p');message.setAttribute('role','status');
+  const acts=el('div',{className:'acts'},el('h2',{textContent:item.name}));
+  const editable=CharacterLibrary.localManagement&&(!isStory||!item.content);
+  if(isStory)acts.append(button('開始遊戲',()=>play(item.id),{className:'primary'}));
+  const remove=button('刪除',async()=>{
+   if(!confirm('將「'+item.name+'」移到回收區？'))return;
+   remove.disabled=true;message.textContent='正在移到回收區…';
+   try{
+    await (isStory?CharacterLibrary.deleteScenario(item.id):CharacterLibrary.deleteCharacter(item.id));
+    if(mine===turn)go(isStory?'stories':'chars');
+   }catch(error){message.textContent=error.message}
+   finally{remove.disabled=false}
+  },{disabled:!editable});
+  acts.append(button('編輯',()=>edit((isStory?'#edit-story=':'#edit-char=')+encodeURIComponent(item.id)),
+   {disabled:!editable}),remove);
+  if(isStory)acts.append(button('發布（尚未串接）',null,{disabled:true}));
+  acts.append(message);
+  main.append(el('div',{className:'detail'},big,acts));
+ }catch(error){if(mine===turn)main.append(el('p',{textContent:'讀取失敗：'+error.message}))}
+}
+addEventListener('hashchange',show);
+addEventListener('pageshow',event=>{if(event.persisted)show()});
+show();
+</script>
+</body>
+</html>
