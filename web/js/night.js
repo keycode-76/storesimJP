@@ -256,9 +256,9 @@ function startNight(){
   else if(p.voiceParts){
    const activeLine=lineNow;
    speaking=(async()=>{
-    for(const voice of p.voiceParts){
+    for(const {parts,full} of p.voiceParts){
      if(activeLine!==lineNow)return;
-     await Voices.listen(voice);
+     await Voices.sayParts(parts,full,true);
     }
    })();
   }
@@ -349,11 +349,25 @@ function startNight(){
   root.classList.remove('impostorAlert');
   sendOffGuest(true);
  };
- function ask(prompt,answers,right,then,type=pair('返答ミス','回答錯誤'),staff=false,controls=[]){
+ function answerPlayback(answers){
+  const {prefix,suffix,variants}=Scripts.optionVoiceParts(answers);
+  return i=>{
+   const full=answers[i].voice??{...clerk,text:answers[i].jp.trim()};
+   return Voices.sayParts([prefix,variants[i],suffix].filter(Boolean).map(text=>({...clerk,text})),full);
+  };
+ }
+ function ask(prompt,answers,right,then,type=pair('返答ミス','回答錯誤'),staff=false,controls=[],speakAnswers=false){
   message(prompt,staff);
+  const playAnswer=speakAnswers?answerPlayback(answers):null;
   const errorAnswer=answer=>answer.value==null?answer:pair(answer.jp,answer.value+' 日圓');
-  const choices=shuf(answers.map((p,i)=>[p,()=>{
+  const choices=shuf(answers.map((p,i)=>[p,async()=>{
    Voices.stop();
+   if(playAnswer){
+    const line=lineNow;
+    pad([]);
+    await playAnswer(i);
+    if(line!==lineNow)return;
+   }
    if(i!==right)fault(type,prompt,errorAnswer(p),errorAnswer(answers[right]));
    then(i);
   },'choice']));
@@ -1025,7 +1039,15 @@ function startNight(){
     return;
    }
    message(prompt);
-   pad(answers.map(a=>[pair(a.jp,a.cn||a.jp),()=>finish(a),'choice']));
+   const playAnswer=currentScene.clerkVoice===true?answerPlayback(answers):null;
+   pad(answers.map((a,i)=>[pair(a.jp,a.cn||a.jp),async()=>{
+    if(playAnswer){
+     Voices.stop();
+     pad([]);
+     await playAnswer(i);
+    }
+    finish(a);
+   },'choice']));
   }
   playScene(scene);
  }
@@ -1138,14 +1160,23 @@ function startNight(){
  }
  function exerciseOrder(){
   const guest=current,exercise=guest.exercise;
+  const speakAnswers=exercise.clerkVoice===true;
   const questions=exercise.list??[exercise];
   let index=0;
   function finish(prompt){
    if(!guest.order.length){
     const thanks=Scripts.noPurchaseLine;
     message({...thanks,deviceVoice:true,voice:storyVoice(guest.person,thanks.jp)});
-    pad([[pair('どういたしまして。','不客氣。'),()=>{
+    const closing=exercise.closing?.clerk?.trim();
+    const reply=closing?pair(closing,exercise.closing.clerkCn||closing):pair('どういたしまして。','不客氣。');
+    pad([[reply,async()=>{
      Voices.stop();
+     if(speakAnswers&&closing){
+      const line=lineNow;
+      pad([]);
+      await Voices.say({...clerk,text:closing});
+      if(line!==lineNow)return;
+     }
      sendOffGuest();
     },'choice']]);
     return;
@@ -1161,7 +1192,10 @@ function startNight(){
    guest.judgement={missed:statements.find(statement=>!statement.isCorrect)};
    finish({jp:join(s=>s.jp),cn:join(s=>s.cn||s.jp),statementParts:parts(s=>s.parts),
     cnParts:statements.some(s=>s.cnParts)?parts(s=>s.cnParts||s.parts):null,
-    longPassage:statements.length>1,voiceParts:statements.map(statement=>storyVoice(guest.person,statement.spoken))});
+    longPassage:statements.length>1,voiceParts:statements.map(statement=>({
+     parts:statement.audioParts.map(({text})=>storyVoice(guest.person,text)),
+     full:storyVoice(guest.person,statement.spoken)
+    }))});
    return;
   }
   function advance(){
@@ -1177,12 +1211,12 @@ function startNight(){
    const answers=question.ans.map((answer,i)=>pair(answer,question.ansCn?.[i]||answer));
    const listening=exercise.topic==='listening';
    if(!listening){
-    showReading(readingPages(text,translation),prompt=>ask(prompt,answers,question.correct-1,advance),true);
+    showReading(readingPages(text,translation),prompt=>ask(prompt,answers,question.correct-1,advance,undefined,false,[],speakAnswers),true);
     return;
    }
    const prompt=pair(text,translation);
    const replay=[pair('もう一度聞く','もう一度聞く'),()=>playListening(show),'listenReplay'];
-   const show=()=>ask(prompt,answers,question.correct-1,advance,undefined,false,[replay]);
+   const show=()=>ask(prompt,answers,question.correct-1,advance,undefined,false,[replay],speakAnswers);
    if(index===1)playListening(show);
    else show();
   }
@@ -1227,14 +1261,22 @@ function startNight(){
      side(false);
      root.classList.add('impostorAlert');
      message(turn.prompt);
-     pad(shuf(turn.replies.map(reply=>[reply,()=>{
+     const playAnswer=c.clerkVoice?answerPlayback(turn.replies):null;
+     pad(shuf(turn.replies.map((reply,i)=>[reply,async()=>{
       if(phase!=='impostor'||!notebook.hidden)return;
-      fault(pair('偽物への返答','回覆了偽人'),turn.prompt,reply,pair('偽物だ','是偽人'));
+      if(playAnswer){
+       const line=lineNow;
        Voices.stop();
-       sendOffGuest();
+       pad([]);
+       await playAnswer(i);
+       if(line!==lineNow||phase!=='impostor')return;
+      }
+      fault(pair('偽物への返答','回覆了偽人'),turn.prompt,reply,pair('偽物だ','是偽人'));
+      Voices.stop();
+      sendOffGuest();
      },'choice'])));
      reportImpostor.focus();
-    }else if(turn.replies)ask(turn.prompt,turn.replies,turn.right,advance);
+    }else if(turn.replies)ask(turn.prompt,turn.replies,turn.right,advance,undefined,false,[],c.clerkVoice);
     else{
      pad([]);
      speakAndContinue(turn.prompt,advance);
@@ -1251,7 +1293,7 @@ function startNight(){
    prompt.jp+='\n'+c.bagLine.jp;prompt.cn+='\n'+c.bagLine.cn;
    prompt.parts.push(c.bagLine.voice);
   }
-  ask(prompt,c.replies,c.right,beginScan);
+  ask(prompt,c.replies,c.right,beginScan,undefined,false,[],c.clerkVoice);
  }
  function settle(){
   const failed=guestErrors.length>0;

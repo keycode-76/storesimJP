@@ -191,9 +191,5 @@ ready.then(()=>{
  updateSave();refresh();
  addEventListener('storage',refresh);
  addEventListener('pageshow',refresh);
- setInterval(()=>{
-  if(el('characterWorkspace').hidden)return;
-  blink=true;draw();setTimeout(()=>{blink=false;draw()},150);
- },2800);
 }).catch(error=>{notice.textContent='載入角色失敗，請重新整理。';console.error(error)});
 })();

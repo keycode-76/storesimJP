@@ -656,12 +656,12 @@ body[data-editor-focus$="char"] #rosterPanel{display:none!important}
 </div>
 <fieldset id="storyFields" disabled>
 <div id="storyDialoguePanel" class="bankStep">
-<ul class="storyUtterances" id="storyDialogueVoices" aria-label="顧客對話"></ul>
+<ul class="storyUtterances" id="storyDialogueVoices" aria-label="對話配音"></ul>
 <button type="button" id="addStoryDialogue">新增對話</button>
 <div id="storyDialogue"></div>
 </div>
 <div id="storyScenesPanel" class="bankStep" hidden>
-<ul class="storyUtterances" id="storySceneVoices" aria-label="顧客劇情台詞"></ul>
+<ul class="storyUtterances" id="storySceneVoices" aria-label="劇情配音"></ul>
 <button type="button" id="addStoryScene">新增劇情</button>
 <div id="storyScenes"></div>
 </div>
@@ -729,7 +729,7 @@ const editorTarget=(()=>{
  return {page,id};
 })();
 const {K,lab,names,render,ready}=Cast;
-const c=document.querySelector('#c'),x=c.getContext('2d');
+const c=document.querySelector('#c');
 const avCtxs=[0,1,2,3].map(i=>document.getElementById('av'+i).getContext('2d'));
 const v={ht:1},lock={},E={},S={};
 const rows=document.getElementById('rows'),lockMode=document.getElementById('lockMode');
@@ -786,7 +786,7 @@ lockMode.onclick=()=>{
  }
 };
 
-let blink=false,loaded=false,mouthOpen=false;
+let loaded=false,characterPortrait;
 const STATES=[
  [true,false],  // 都閉起來
  [true,true],   // 都動（眨眼＋張嘴）
@@ -795,17 +795,50 @@ const STATES=[
 ];
 function draw(){
  if(!loaded)return;
- x.clearRect(0,0,c.width,c.height);
- x.drawImage(render(v,blink,mouthOpen),0,0);
  STATES.forEach(([b,m],i)=>{
   const ctx=avCtxs[i];
   ctx.clearRect(0,0,128,219);
   ctx.drawImage(render(v,b,m),0,0);
  });
+ characterPortrait??=createPortraitPreview(c,document.getElementById('characterWorkspace'),STATES,()=>`guest:${VoiceEditor.id()}`);
+ characterPortrait(avCtxs.map(ctx=>ctx.canvas));
  for(const k of K){
   E[k].value=v[k];
   if(S[k])S[k].forEach((sw,i)=>sw.setAttribute('aria-pressed',String(v[k]===i)));
  }
+}
+function createPortraitPreview(canvas,workspace,states,voiceOwner){
+ const ctx=canvas.getContext('2d');
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ let frames=[],blink=false,idleMouth=false,spokenMouth=null;
+ function paint(){
+  const open=spokenMouth??idleMouth;
+  const frame=frames[states.findIndex(([b,m])=>b===blink&&m===open)];
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(frame)ctx.drawImage(frame,0,0);
+ }
+ function setMouth(idle,spoken){
+  const wasOpen=spokenMouth??idleMouth;
+  idleMouth=idle;
+  spokenMouth=spoken;
+  if((spokenMouth??idleMouth)!==wasOpen)paint();
+ }
+ addEventListener('voice-mouth',({detail})=>{
+  const speaking=detail.owner&&!workspace.hidden&&detail.owner===voiceOwner();
+  setMouth(idleMouth,speaking?detail.open:null);
+ });
+ const animate=()=>frames.length&&!workspace.hidden&&!document.hidden&&!reducedMotion.matches;
+ setInterval(()=>{
+  if(!animate())return;
+  blink=true;paint();
+  setTimeout(()=>{blink=false;paint()},150);
+ },2800);
+ setInterval(()=>{
+  if(!animate()||spokenMouth!==null)return;
+  setMouth(true,spokenMouth);
+  setTimeout(()=>setMouth(false,spokenMouth),180);
+ },2200);
+ return nextFrames=>{frames=nextFrames;paint()};
 }
 function rand(){K.forEach(k=>{if(!lock[k])v[k]=Math.random()*(names[k]?names[k].length:10)|0});draw()}
 
@@ -1093,6 +1126,9 @@ const openStoryWorkspace=(()=>{
  let roles=[],page=0,castReady=false;
  let catalog=[],manual;
  let voiceVersion=0,voiceRows=[],voiceWorking=false;
+ let storyVoiceOwner=null;
+ const storyPortraitStates=[[false,false],[true,false],[false,true],[true,true]];
+ const setStoryPortrait=createPortraitPreview(el('storyPortraitCanvas'),el('storyWorkspace'),storyPortraitStates,()=>storyVoiceOwner);
  const pageSize=6;
  const questions=()=>Array.isArray(draft)?draft:draft.questions;
  const people=()=>Array.isArray(draft)?draft:draft.people;
@@ -1113,7 +1149,7 @@ const openStoryWorkspace=(()=>{
    !voiceRows.some(row=>row.ready===false&&row.voice.audioWritable);
  }
  function recordVoiceStatus(){
-  if(!voiceRows.length){voiceStatus.textContent='這位角色沒有顧客台詞。';return}
+  if(!voiceRows.length){voiceStatus.textContent='這位角色沒有可配音的台詞。';return}
   const total=voiceRows.length,ready=voiceRows.filter(row=>row.ready).length;
   if(ready===total)voiceStatus.textContent='全部台詞已完成配音。';
   else if(!voiceRows[0].voice.audioWritable)voiceStatus.textContent='已有 '+ready+'／'+total+' 句配音。請透過本機角色管理服務製作音檔。';
@@ -1133,45 +1169,94 @@ const openStoryWorkspace=(()=>{
   const version=++voiceVersion;
   voiceRows=[];dialogueVoices.replaceChildren();sceneVoices.replaceChildren();voiceAvailability();
   const actor=draft&&voiceActor();
+  storyVoiceOwner=actor?`guest:${actor.id}`:null;
   if(!actor){voiceStatus.textContent='請選擇劇本與角色。';return}
-  voiceStatus.textContent='讀取顧客台詞中…';
+  voiceStatus.textContent='讀取對話台詞中…';
   try{
    const rawScripts=scripts();
-   if(rawScripts.length)await loadItems();
+   const scenes=story()?.scenes??[];
+   if(rawScripts.length||scenes.length)await loadItems();
    if(version!==voiceVersion)return;
    const catalogId=loadedId==='manual'?draft.scenarioId:loadedId;
    const registered=catalog.some(entry=>!entry.content&&entry.id===catalogId);
    const audioWritable=registered||Voices.local;
    const audioId=registered?catalogId:audioWritable?'':draft.scenarioId;
    const scenarioId=typeof audioId==='string'&&/^[0-9a-f]{32}$/.test(audioId)?audioId:'';
-   const profileVoice={...Voices.normalize(actor.voice),owner:'guest:'+actor.id,audioScenario:scenarioId,audioWritable};
+   const profileVoice={...Voices.normalize(actor.voice),owner:storyVoiceOwner,audioScenario:scenarioId,audioWritable};
+   const clerk=Voices.player();
    const lines=new Map();
    function add(voice,list=dialogueVoices){
     if(typeof voice?.text!=='string'||!voice.text.trim())return;
     const text=voice.text.trim();
-    if(!lines.has(text))lines.set(text,{voice:{...profileVoice,...voice,text},buttons:[],ready:null});
-    const row=lines.get(text);
+    const key=JSON.stringify([voice.owner??profileVoice.owner,text]);
+    if(!lines.has(key))lines.set(key,{voice:{...profileVoice,...voice,text},buttons:[],ready:null});
+    const row=lines.get(key);
     const line=document.createElement('li'),label=document.createElement('p'),button=document.createElement('button');
-    label.className='sampleText';label.lang='ja';label.textContent=text;
+    label.className='sampleText';
+    const wording=document.createElement('span');wording.lang='ja';wording.textContent=text;
+    label.append(wording);
     button.type='button';button.className='secondary';button.textContent='▶';
     button.setAttribute('aria-label','播放：'+text);
     button.onclick=()=>playVoice(row,button,list);
     row.buttons.push(button);
     line.append(label,button);list.append(line);
    }
-   for(const scene of story()?.scenes??[])add({text:scene.jp},sceneVoices);
+   function addOptions(answers,list=dialogueVoices){
+    if(!answers?.length)return;
+    const {prefix,suffix,variants}=Scripts.optionVoiceParts(answers);
+    const shared=new Set([prefix,suffix].filter(Boolean));
+    for(const text of shared)add({...clerk,text},list);
+    for(const text of variants)add({...clerk,text},list);
+   }
+   for(const scene of scenes){
+    add({text:scene.jp},sceneVoices);
+    if(scene.clerkVoice!==true)continue;
+    const offer=Scripts.sceneProducts(scene).some(({qty})=>qty>0);
+    const answers=Scripts.storyAnswers(scene.answers).filter(a=>a.jp?.trim());
+    if(!offer&&(answers.length!==1||!answers[0].defaultReply||answers[0].next||answers[0].addProduct))
+     addOptions(answers,sceneVoices);
+    if(offer||scenes.some(source=>source.answers?.some(answer=>answer.next===scene.id&&answer.addProduct)))
+     addOptions(Scripts.saleAnswers(scene.answers),sceneVoices);
+   }
    let invalid=0;
    for(const [index,raw] of rawScripts.entries()){
     try{
      const script=Scripts.readScript(raw,index);
      if(script.exercise){
-      for(const text of Scripts.exerciseVoiceTexts(script,actor))add({text});
+      const {exercise}=script;
+      const questions=exercise.list??[exercise];
+      if(exercise.qtype==='truefalse'){
+       for(const question of questions){
+        const variants=Scripts.exerciseVoiceVariants(question,exercise.topic);
+        const parts=variants.flatMap(({audioParts})=>audioParts);
+        for(const text of new Set(parts.filter(part=>!part.variable).map(part=>part.text)))
+         add({text});
+        const options=[...new Set(parts.filter(part=>part.variable).map(part=>part.text))];
+        for(const text of options)add({text});
+       }
+       const {receiptLine}=Scripts.bind(script,actor);
+       add(receiptLine.voice);
+       continue;
+      }
+      const texts=Scripts.exerciseVoiceTexts(script,actor);
+      const closing=!script.order.length&&exercise.closing;
+      if(closing){
+       const guestText=texts.pop();
+       for(const text of texts)add({text});
+       add({text:guestText});
+       if(exercise.clerkVoice===true)add({...clerk,text:closing.clerk});
+      }else for(const text of texts)add({text});
+      if(exercise.clerkVoice===true)for(const question of questions)addOptions(question.ans.map(jp=>({jp})));
      }else{
       const guest=Scripts.bind(script,actor);
-      if(guest.turns)for(const turn of guest.turns)add(turn.prompt.voice);
+      if(guest.turns)for(const turn of guest.turns){
+       add(turn.prompt.voice);
+       if(guest.clerkVoice)addOptions(turn.replies);
+      }
       else{
        add(guest.prompt.voice);
        if(guest.kind!=='bill')add(guest.bagLine.voice);
+       if(guest.clerkVoice)addOptions(guest.replies);
       }
       add(guest.receiptLine.voice);
      }
@@ -1267,15 +1352,12 @@ const openStoryWorkspace=(()=>{
   el('storyPage').textContent=(page+1)+' / '+pages;
   el('storyPrev').disabled=page===0;el('storyNext').disabled=page===pages-1;
   el('storyPortraitName').textContent=selected?.name??'尚未選擇角色';
-  const portrait=el('storyPortraitCanvas'),ctx=portrait.getContext('2d');
-  ctx.clearRect(0,0,portrait.width,portrait.height);
-  const faces=el('storyPortraitFaces');faces.replaceChildren();
-  if(!selected?.look||!castReady)return;
-  ctx.drawImage(Cast.render(selected.look),0,0);
-  for(const [blink,open] of [[false,false],[true,false],[false,true],[true,true]]){
+  const frames=selected?.look&&castReady?storyPortraitStates.map(([b,m])=>Cast.render(selected.look,b,m)):[];
+  el('storyPortraitFaces').replaceChildren(...frames.map(frame=>{
    const cell=document.createElement('div');cell.className='avatarCell';
-   cell.append(Cast.render(selected.look,blink,open));faces.append(cell);
-  }
+   cell.append(frame);return cell;
+  }));
+  setStoryPortrait(frames);
  }
  function editField(parent,label,record,key,mode,mark){
   const wrapper=document.createElement('label');
@@ -1313,6 +1395,7 @@ const openStoryWorkspace=(()=>{
    const box=detail(dialogue,'編輯對話'+(typeof first==='string'&&first.trim()?' · '+first.slice(0,36):''),raw===expanded);
    const mark=()=>editedScripts.add(raw);
    const field=(parent,label,record,key,mode)=>editField(parent,label,record,key,mode,mark);
+   if(raw.qtype!=='truefalse')field(box,'店員配音',raw,'clerkVoice','check');
    if(bank&&raw.list){
     field(box,raw.topic==='listening'?'聽力稿':'共用題幹',raw,'group','text');
     if(raw.groupCn!==undefined)field(box,'共用題幹中文',raw,'groupCn','text');
@@ -1342,6 +1425,10 @@ const openStoryWorkspace=(()=>{
    if(bank||Array.isArray(raw.items))field(box,'商品 ID',raw,'items','numbers');
    if(raw.purchase!==undefined)field(box,'購物台詞',raw,'purchase','text');
    if(raw.purchaseCn!==undefined)field(box,'購物台詞中文',raw,'purchaseCn','text');
+   if(raw.closing&&typeof raw.closing==='object'){
+    field(box,'顧客收尾',raw.closing,'guest','text');
+    field(box,'店員收尾',raw.closing,'clerk','text');
+   }
    field(box,'需要購物袋',raw,'bag','check');
    field(box,'需要收據',raw,'receipt','check');
   }
@@ -1352,6 +1439,7 @@ const openStoryWorkspace=(()=>{
   for(const scene of story()?.scenes??[]){
    const box=detail(sceneEditor,'編輯劇情'+(scene.jp?' · '+scene.jp.slice(0,36):''),scene===expanded);
    const mark=()=>editedScenes.add(scene);
+   editField(box,'店員配音',scene,'clerkVoice','check',mark);
    editField(box,'顧客台詞',scene,'jp','text',mark);
    editField(box,'中文',scene,'cn','text',mark);
    for(const answer of scene.answers??[]){

@@ -205,6 +205,25 @@ window.Voices=(()=>{
    speech.speak(utterance);
   });
  }
+ async function sayParts(parts,full,deviceVoice=false){
+  if(CharacterLibrary.silent)return;
+  if(!parts.length||parts.length===1&&identity(parts[0])===identity(full))
+   return deviceVoice?listen(full):say(full);
+  const id=token;
+  const available=await Promise.all(parts.map(loadClip));
+  if(id!==token)return;
+  if(available.some(blob=>!blob)){
+   const whole=await loadClip(full);
+   if(id!==token)return;
+   if(whole)return say(full);
+   if(!deviceVoice)return;
+  }
+  for(const voice of parts){
+   if(id!==token)return;
+   if(deviceVoice)await listen(voice);
+   else await say(voice);
+  }
+ }
  async function preview(v,report,selected,force=false){
   const job=crypto.randomUUID();
   report(0);
@@ -227,5 +246,5 @@ window.Voices=(()=>{
   }
   return blob;
  }
- return {available:async v=>!!(await clip(v,true,undefined,false,true)),calls:sets.player.slice(0,2),prepare,preload,replay,playOrPrepare,clear:()=>prepared.clear(),sets,fresh,normalize,storeProfile,player,line,exact,get local(){return local()},stop,say,listen,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
+ return {available:async v=>!!(await clip(v,true,undefined,false,true)),calls:sets.player.slice(0,2),prepare,preload,replay,playOrPrepare,clear:()=>prepared.clear(),sets,fresh,normalize,storeProfile,player,line,exact,get local(){return local()},stop,say,sayParts,listen,preview,play,save:v=>CharacterLibrary.savePlayer(v),refs:async()=>await (await post('voices',{})).json()};
 })();

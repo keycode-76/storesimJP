@@ -266,15 +266,38 @@ function createScripts(){
  }
  const pair=(jp,cn)=>({jp,cn});
  const voiced=(original,voice)=>({...original,jp:voice.text,voice});
+ function optionVoiceParts(options){
+  const texts=options.map(({jp})=>jp.trim());
+  if(texts.length<2)return {prefix:'',suffix:'',variants:texts};
+  const boundaries=[...texts[0].matchAll(/[。！？!?、，\n]+\s*/gu)]
+   .map(match=>match.index+match[0].length).filter(end=>end<texts[0].length);
+  let prefix='',suffix='';
+  for(const end of boundaries){
+   const next=texts[0].slice(0,end);
+   if(!texts.every(text=>text.startsWith(next)&&text.slice(next.length).trim()))break;
+   prefix=next;
+  }
+  for(const end of boundaries.reverse()){
+   const next=texts[0].slice(end);
+   if(texts.every(text=>{
+    const start=text.length-next.length;
+    return text.endsWith(next)&&start>prefix.length&&/[。！？!?、，\n]\s*$/u.test(text.slice(0,start));
+   }))suffix=next;
+  }
+  return {prefix:prefix.trim(),suffix:suffix.trim(),
+   variants:texts.map(text=>text.slice(prefix.length,text.length-suffix.length).trim())};
+ }
  const exerciseTopics={choice:['chat','rule','listening'],truefalse:['hiragana','kanji','grammar','ordering','usage']};
  const textList=list=>Array.isArray(list)&&list.length&&list.every(text=>typeof text==='string'&&text.trim());
  const optionIndex=(value,length)=>Number.isInteger(value)&&value>=1&&value<=length;
  const permutation=(order,length)=>Array.isArray(order)&&order.length===length&&
   new Set(order).size===length&&order.every(index=>optionIndex(index,length));
  function readExercise(raw,index,requirePurchase){
-  const {qtype,topic,group,list,service,items=[],billAmount,bag,receipt,heat}=raw;
+  const {qtype,topic,group,list,service,items=[],billAmount,bag,receipt,heat,closing}=raw;
   if(!Object.hasOwn(exerciseTopics,qtype)||!exerciseTopics[qtype].includes(topic)||!Array.isArray(items))
    throw Error('題庫的 qtype、topic 或 items 格式有誤。');
+  if(closing!==undefined&&(qtype!=='choice'||!textList([closing?.guest,closing?.clerk])))
+   throw Error('收尾對話需要填寫顧客和店員的台詞。');
   const grouped=group!==undefined||list!==undefined;
   if((grouped&&(typeof group!=='string'||!group.trim()||!Array.isArray(list)||!list.length))||
      (!grouped&&['rule','listening'].includes(topic)))
@@ -358,9 +381,17 @@ function createScripts(){
   const join=parts=>parts.map(part=>part.reading?part.text+'（'+part.reading+'）':part.text).join('');
   return {parts,isCorrect,jp:parts.map(part=>part.text).join(''),
    spoken:parts.map(part=>part.reading??part.text).join(''),
+   audioParts:parts.map(part=>({text:(part.reading??part.text).trim(),variable:!!(part.reading||part.red)}))
+    .filter(({text})=>/[\p{L}\p{N}]/u.test(text)),
    expected:join(buildParts(text,marker,candidates,expected)),cnParts,
    cn:cnParts?join(cnParts):null,
    expectedCn:cnParts?join(buildParts(translated,/＊/g,question.varCn,expected)):null};
+ }
+ function exerciseVoiceVariants(question,topic){
+  const wrongCount=topic==='ordering'?question.incorrectOrders?.length??0:
+   question.var.filter(value=>value!==question.var[question.correct-1]).length;
+  return [exerciseStatement(question,topic,true),
+   ...Array.from({length:wrongCount},(_,i)=>exerciseStatement(question,topic,false,i))];
  }
  function readingPages(jp,cn=jp){
   const sentences=text=>text.match(/[^\r\n。！？!?]*[。！？!?]+[」』】）”’]*|[^\r\n。！？!?]+/gu)
@@ -380,19 +411,15 @@ function createScripts(){
   const exercise=script.exercise,questions=exercise.list??[exercise];
   const guest=bind(script,person);
   if(exercise.qtype==='truefalse'){
-   return [...questions.flatMap(question=>{
-    const wrongCount=exercise.topic==='ordering'?question.incorrectOrders?.length??0:
-     question.var.filter(value=>value!==question.var[question.correct-1]).length;
-    return [exerciseStatement(question,exercise.topic,true).spoken,
-     ...Array.from({length:wrongCount},(_,i)=>exerciseStatement(question,exercise.topic,false,i).spoken)];
-   }),guest.receiptLine.jp];
+   return [...new Set(questions.flatMap(question=>exerciseVoiceVariants(question,exercise.topic)
+    .flatMap(({audioParts})=>audioParts.map(({text})=>text)))),guest.receiptLine.jp];
   }
   const pages=(jp,cn)=>readingPages(jp,cn).map(page=>page.jp).filter(Boolean);
   const dialogue=exercise.topic==='listening'?[exercise.group]:[
    ...(exercise.topic==='chat'&&exercise.group?pages(exercise.group,exercise.groupCn):[]),
    ...questions.flatMap(question=>pages(question.qns.join('\n'),question.qnsCn?.join('\n')))
   ];
-  return [...dialogue,...(guest.purchase?[guest.purchase.jp,guest.receiptLine.jp]:[noPurchaseLine.jp])];
+  return [...dialogue,...(guest.purchase?[guest.purchase.jp,guest.receiptLine.jp]:[exercise.closing?.guest??noPurchaseLine.jp])];
  }
  function readScript(raw,index,{requirePurchase=false}={}){
   if(raw.qtype!==undefined)return readExercise(raw,index,requirePurchase);
@@ -633,7 +660,7 @@ function createScripts(){
   const replyKind=checkoutReplyKind(s);
   const savedAnswers=answerGroup((s.lines||[]).filter(line=>line?.type==='ans'));
   const suggested=!savedAnswers&&bankReplies(replyKind,bank);
-  const c={kind,questionType:s.questionType??'checkout',wanted,bag,receipt,heatNames,look:person.look,name:person.name,order:structuredClone(s.order),items:[],
+  const c={kind,questionType:s.questionType??'checkout',wanted,bag,receipt,clerkVoice:s.clerkVoice===true,heatNames,look:person.look,name:person.name,order:structuredClone(s.order),items:[],
    right:savedAnswers?.right??(suggested||replyKind!=='cold'?0:1),
    prompt:guestLine(kind,requests[kind]),bagLine:guestLine(bag?'bagYes':'bagNo',bag?'也請給我一個袋子。':'不用袋子。'),
    receiptLine:guestLine(receipt?'receiptYes':'receiptNo',receipt?'也請給我收據。':'不用收據。'),
@@ -712,5 +739,5 @@ function createScripts(){
   const clerk={...player,owner:'player'};
   return Voices.calls.map(([id])=>Voices.line(clerk,'player',id));
  }
- return {playerLines,random,bind,playable,fill,store,readScript,exerciseStatement,exerciseVoiceTexts,readingPages,noPurchaseLine,compactScript,normalizeOrder,guestLines,setGuestLine,hasQuestions,isSpokenQuestion,productName,kana,makeBill,names,storyProducts,storyProductGroups,storyConditions,sceneProducts,orderProductGroups,orderProducts,heatableProducts,orderHeatItems,setOrder,bagRequested,receiptRequested,syncRequirements,requirementLine,reuseRequirements,defaultStoryAnswer,storyAnswers,storyAcknowledgements,saleAnswers,lineChoices};
+ return {playerLines,random,bind,playable,fill,store,readScript,exerciseStatement,exerciseVoiceVariants,exerciseVoiceTexts,optionVoiceParts,readingPages,noPurchaseLine,compactScript,normalizeOrder,guestLines,setGuestLine,hasQuestions,isSpokenQuestion,productName,kana,makeBill,names,storyProducts,storyProductGroups,storyConditions,sceneProducts,orderProductGroups,orderProducts,heatableProducts,orderHeatItems,setOrder,bagRequested,receiptRequested,syncRequirements,requirementLine,reuseRequirements,defaultStoryAnswer,storyAnswers,storyAcknowledgements,saleAnswers,lineChoices};
 }

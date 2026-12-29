@@ -135,6 +135,25 @@ window.CharacterLibrary=(()=>{
   }
   state={...state,...await request(action,data)};
  }
+ function localizedRoster(content,translation){
+  const questions=Array.isArray(content)?content:content.questions;
+  const translated=Array.isArray(translation)?translation:translation?.questions;
+  let localized=content;
+  if(questions?.[0]?.qtype&&Array.isArray(translated)){
+   try{
+    const merged=translateBank(questions,translated);
+    localized=Array.isArray(content)?merged:{...content,questions:merged};
+   }catch(error){console.warn(error.message)}
+  }
+  return parseRoster(localized);
+ }
+ async function projectCatalog(){
+  if(location.hostname!=='127.0.0.1')return null;
+  const response=await fetch('local-scenarios',{cache:'no-store'});
+  if(response.status===404)return null;
+  if(!response.ok)throw Error('無法讀取本機劇本清單。');
+  return response.json();
+ }
  async function selectScenario(id){
   if(!local&&id===example.id){
    const [questions,translations]=await Promise.all([fetchScenarioFile(examplePath),fetchScenarioFile(exampleTranslations)]);
@@ -143,18 +162,17 @@ window.CharacterLibrary=(()=>{
    return;
   }
   let selected;
-  if(local&&!id.startsWith('published:')){
+  if(!local&&id.startsWith('project:')){
+   const file=encodeURIComponent(id.slice('project:'.length)+'.json');
+   const [content,translation]=await Promise.all([
+    fetchScenarioFile('data/scenarios/'+file),
+    fetchScenarioFile('data/scenarios/CH/'+file).catch(()=>null)
+   ]);
+   selected=localizedRoster(content,translation);
+  }
+  else if(local&&!id.startsWith('published:')){
    const {content,translation}=await request('game-scenario',{},id);
-   const questions=Array.isArray(content)?content:content.questions;
-   const translated=Array.isArray(translation)?translation:translation?.questions;
-   let localized=content;
-   if(questions?.[0]?.qtype&&Array.isArray(translated)){
-    try{
-     const merged=translateBank(questions,translated);
-     localized=Array.isArray(content)?merged:{...content,questions:merged};
-    }catch(error){console.warn(error.message)}
-   }
-   selected=parseRoster(localized);
+   selected=localizedRoster(content,translation);
   }
   else{
    const publicId=id.startsWith('published:')?id.slice('published:'.length):id;
@@ -171,6 +189,8 @@ window.CharacterLibrary=(()=>{
  async function gameScenarios(){
   if(local)return request('game-scenarios',{},'');
   if(location.protocol==='file:')throw Error('請啟動本機角色管理服務，再從遊戲開場選擇劇本。');
+  const project=await projectCatalog();
+  if(project?.length)return project;
   const exampleAvailable=await fetch(examplePath,{method:'HEAD'}).then(response=>response.ok).catch(()=>false);
   return [...await publishedCatalog(),...(exampleAvailable?[example]:[])];
  }
@@ -188,6 +208,10 @@ window.CharacterLibrary=(()=>{
   if(local){
    try{return await request('game-scenarios',{},'',AbortSignal.timeout(3000))}
    catch{ /* A static server can still open project files. */ }
+  }
+  else{
+   const project=await projectCatalog();
+   if(project)return project;
   }
   async function read(path){
    try{
@@ -322,7 +346,7 @@ window.CharacterLibrary=(()=>{
   if(!state)await init();
   const guests=read().filter(p=>p.active);
   if(!guests.length)throw Error('本機沒有可出場的角色。請先儲存角色並勾選「出場」。');
-  if(!local||filename||state?.questionBank||scenario.startsWith('published:'))return guests;
+  if((!local&&!scenario.startsWith('project:'))||filename||state?.questionBank||scenario.startsWith('published:'))return guests;
   const table=new Map((await characterTable()??[]).map(person=>[person.id,person]));
   return guests.map(person=>{
    const profile=table.get(person.character??person.id);
