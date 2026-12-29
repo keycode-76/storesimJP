@@ -1,0 +1,39 @@
+{
+  "id": "impostor_example",
+  "kind": "simple",
+  "questionType": "grammar",
+  "order": [
+    {
+      "name": "緑茶",
+      "price": 150
+    }
+  ],
+  "bag": false,
+  "receipt": false,
+  "wanted": "",
+  "sum": 150,
+  "lines": [
+    {
+      "text": ""
+    },
+    {
+      "type": "que",
+      "text": "",
+      "correct": false
+    },
+    {
+      "type": "ans",
+      "text": "",
+      "correct": false
+    },
+    {
+      "type": "ans",
+      "text": "",
+      "correct": false
+    },
+    {
+      "text": ""
+    }
+  ],
+  "ready": false
+}
