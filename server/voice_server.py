@@ -388,10 +388,15 @@ def roster(action,data):
         return state
 api='http://127.0.0.1:8080/v1/'
 origin='http://127.0.0.1:8765'
-public_files={'home.html','random.html','parttime1.html'}
+store_theme='themes/convenience-store'
+public_files={'home.html','random.html','parttime1.html',
+              f'{store_theme}/data/items.json',f'{store_theme}/sfx/door.wav',f'{store_theme}/sfx/walk.mp3',
+              f'{store_theme}/sfx/fail.mp3',f'{store_theme}/sfx/fail2.mp3',
+              f'{store_theme}/ost/store.wav'}
+public_images=re.compile(rf'(?:assets/(?:body|night|background)|{store_theme}/item)/[A-Za-z0-9_-]+\.(?:png|jpe?g)')
 for folder,suffix in (('js','.js'),('css','.css'),('published-scenarios','.json')):
     public_files.update(f'{folder}/{path.name}' for path in (web/folder).glob('*'+suffix) if path.is_file() and not path.is_symlink())
-data_files={f'data/{name}.json':library/f'{name}.json' for name in ('items','dialogues','characters')}
+data_files={f'data/{name}.json':library/f'{name}.json' for name in ('dialogues','characters')}
 data_files.update({f'examples/{name}':scenarios/name for name in ('example.json','CH/example.json')})
 lock=threading.Lock()
 progress={}
@@ -530,7 +535,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         relative=path[1:]
         alias=data_files.get(relative)
-        if relative in public_files or re.fullmatch(r'assets/(?:item|body|night|background)/[A-Za-z0-9_-]+\.(?:png|jpe?g)',relative):
+        if relative in public_files or public_images.fullmatch(relative):
             alias=web/relative
         audio_wav=re.fullmatch(r'/audio/(?:original|scenarios/([0-9a-f]{32}))/((?:player|[0-9a-f]{64})/[0-9a-f]{64}\.wav)',path)
         if audio_wav:

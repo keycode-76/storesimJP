@@ -14,7 +14,7 @@ WEB = PROJECT / "web"
 DATA = PROJECT / "data"
 SCENARIOS = DATA / "scenarios"
 DATA_FILES = {f"/data/{name}": DATA / name for name in (
-    "items.json", "dialogues.json", "characters.json",
+    "dialogues.json", "characters.json",
 )}
 CLIP = re.compile(
     r"/audio/(?:original|scenarios/[0-9a-f]{32})/"

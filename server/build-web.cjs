@@ -13,6 +13,4 @@ cpSync(web, output, {
 
 const publicData = join(output, 'data');
 mkdirSync(publicData, {recursive: true});
-for (const name of ['items.json', 'dialogues.json']) {
- copyFileSync(join(project, 'data', name), join(publicData, name));
-}
+copyFileSync(join(project, 'data', 'dialogues.json'), join(publicData, 'dialogues.json'));

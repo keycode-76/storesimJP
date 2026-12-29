@@ -185,6 +185,10 @@ window.Voices=(()=>{
  async function listen(v){
   const id=token;
   if(await say(v))return true;
+  const scenario=new URLSearchParams(location.search).get('scenario');
+  try{
+   if(scenario&&localStorage.getItem('parttime.webVoiceOff:'+scenario)==='1')return false;
+  }catch{}
   if(id!==token||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return false;
   const speech=window.speechSynthesis;
   const utterance=new SpeechSynthesisUtterance(v.text);

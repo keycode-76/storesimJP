@@ -296,10 +296,10 @@ function mkC(type,id,options={}){
 
 /* ---------- 畫面 ---------- */
 const supplyImages=new Map(['レジ袋','筆記本','小牛皮紙袋','透明塑膠袋','レシート','申込用紙','払込票','チケット']
- .map((name,index)=>[name,{group:'itemL',src:'assets/item/itemL_'+String(index+1).padStart(4,'0')+'.png'}]));
+ .map((name,index)=>[name,{group:'itemL',src:convenienceStorePath+'item/itemL_'+String(index+1).padStart(4,'0')+'.png'}]));
 function productImage(name){
  const product=productsByName.get(/^\d+番$/.test(name)?CIGARETTE[0]:name);
- return product?{group:productImageGroups[product.category],src:product.image.replace(/^item\//,'assets/item/')}:supplyImages.get(name.split('\n')[0]);
+ return product?{group:productImageGroups[product.category],src:product.image.replace(/^item\//,convenienceStorePath+'item/')}:supplyImages.get(name.split('\n')[0]);
 }
 function productArt(name){
  const art=productImage(name);

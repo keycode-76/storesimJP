@@ -991,13 +991,13 @@ window.startQuestionBankEditor=initCharacterEditor=>{
  }
  async function loadItemReference(){
   try{
-   const response=await fetch('data/items.json',{cache:'no-store'});
+   const response=await fetch(convenienceStorePath+'data/items.json',{cache:'no-store'});
    if(!response.ok)throw Error();
    const text=(await response.text()).trim();
    const table=JSON.parse(text);
    if(!table||typeof table!=='object'||Array.isArray(table)||!Object.keys(table).length)throw Error();
    itemsText=text;
-  }catch{items.status.textContent='無法載入共用商品表。請重新整理後再試。'}
+  }catch{items.status.textContent='無法載入超商商品表。請重新整理後再試。'}
   finally{itemsLoading=null;updateButtons()}
  }
  function update(index){

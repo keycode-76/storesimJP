@@ -79,6 +79,13 @@ function startNight(){
  }
  const pay=pair('お会計','結帳'),next=pair('次の方','下一位');
  let cn=false,clock=0,index=0,current,guests,guestErrors=[],phase='start',audio,keyboard=[],lineNow,advanceText,typing,letters=0;
+ const doorSound={file:'door.wav'},walkSound={file:'walk.mp3'};
+ const failureFaceSound={file:'fail.mp3'},failureHandsSound={file:'fail2.mp3'};
+ const soundtrack=new window.Audio();
+ soundtrack.preload='none';
+ soundtrack.loop=true;
+ soundtrack.volume=.18;
+ soundtrack.src=convenienceStorePath+'ost/store.wav';
  let lineCharacters=[];
  const words=get('#words'),advanceSpeech=get('#advanceSpeech');
  let turnover=0;
@@ -305,6 +312,36 @@ function startNight(){
   o.frequency.value=freq;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(amp,t+.012);
   v.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+duration);
  }
+ async function loadEffect(url){
+  const response=await fetch(url);
+  if(!response.ok)throw Error('Sound effect unavailable: '+url);
+  return audio.decodeAudioData(await response.arrayBuffer());
+ }
+ function prepareEffect(effect){
+  const url=convenienceStorePath+'sfx/'+effect.file;
+  if(audio&&location.protocol!=='file:'){
+   effect.buffer??=loadEffect(url).catch(()=>{effect.buffer=null});
+  }else effect.element??=new window.Audio(url);
+ }
+ async function playEffect(effect,finished){
+  if(effect.element){
+   effect.element.currentTime=0;
+   finished?.then(()=>effect.element.pause());
+   await effect.element.play();
+   return;
+  }
+  let ended=false,source;
+  finished?.then(()=>{
+   ended=true;
+   source?.stop();
+  });
+  const buffer=await effect.buffer;
+  if(!buffer||ended)return;
+  source=audio.createBufferSource();
+  source.buffer=buffer;
+  source.connect(audio.destination);
+  source.start();
+ }
  function fault(type,question,selected,correct){
   guestErrors.push({time:format(clock),type,question,selected,correct});
  }
@@ -331,9 +368,11 @@ function startNight(){
   const closed={transform:'translateY(0)'},open={transform:'translateY(-100%)'};
   const move=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   shutter.hidden=false;
+  playEffect(doorSound).catch(()=>{});
   const down=shutter.animate([open,closed],{duration:move?240:0,easing:'ease-in',fill:'forwards'});
   await down.finished;
   await Promise.all([sleep(2000),onClosed()]);
+  playEffect(doorSound).catch(()=>{});
   const up=shutter.animate([closed,open],{duration:move?340:0,easing:'ease-out',fill:'both'});
   await up.finished;
   shutter.hidden=true;
@@ -489,16 +528,16 @@ function startNight(){
   </section>
   <section class="tools" inert>
    <button id="takeBag" class="toolBox" type="button">
-    <img src="assets/item/itemL_box_0001.png" alt=""><span class="toolLabel" data-cn="購物袋">レジ袋</span>
+    <img src="${convenienceStorePath}item/itemL_box_0001.png" alt=""><span class="toolLabel" data-cn="購物袋">レジ袋</span>
    </button>
    <div class="wraps">
-    <img src="assets/item/itemL_box_0003.png" alt="">
+    <img src="${convenienceStorePath}item/itemL_box_0003.png" alt="">
     <button type="button" data-wrap="小牛皮紙袋"><span class="toolLabel" data-cn="紙袋">紙袋</span></button>
     <button type="button" data-wrap="透明塑膠袋"><span class="toolLabel" data-cn="透明塑膠袋">中華まん用袋</span></button>
    </div>
    <button id="oven" class="appliance"><span id="window" class="applianceWindow"></span><span id="ovenText">電子レンジ</span></button>
    <button id="notebookKey" class="toolBox" type="button" aria-haspopup="dialog" aria-expanded="false">
-    <img src="assets/item/itemL_box_0002.png" alt=""><span class="toolLabel" data-cn="值班規則">勤務ルール</span>
+    <img src="${convenienceStorePath}item/itemL_box_0002.png" alt=""><span class="toolLabel" data-cn="值班規則">勤務ルール</span>
    </button>
   </section>`);
  const oven=get('#oven'),room=get('.stockRoom'),tools=get('.tools'),station=get('.station');
@@ -899,6 +938,7 @@ function startNight(){
    actor.append(face);
   }
   scene.hidden=false;
+  playEffect(failureFaceSound).catch(()=>{});
   const hands=[];
   for(const [image,side,direction] of [[left,'left',-1],[right,'right',1]]){
    if(!image)continue;
@@ -916,6 +956,7 @@ function startNight(){
   );
   await Promise.all(effects.map(animation=>animation.finished));
   await sleep(1050);
+  playEffect(failureHandsSound).catch(()=>{});
   const closeup=animate?hands.map(({image,direction})=>image.animate([
    {transform:'none'},{transform:'translateX('+(-direction*16)+'%) scale(3.2)'}
   ],{duration:240,easing:'ease-in',fill:'both'})):[];
@@ -1116,7 +1157,9 @@ function startNight(){
    const walk=actor.animate(leaving?[atCounter,offscreen]:[offscreen,atCounter],{
     duration:1400,easing:'ease-out',fill:'both'
    });
-   await walk.finished.catch(()=>{});
+   const finished=walk.finished.catch(()=>{});
+   playEffect(walkSound,finished).catch(()=>{});
+   await finished;
    if(leaving)actor.style.visibility='hidden';
    walk.cancel();actor.classList.remove('walking');
   }else if(leaving)actor.style.visibility='hidden';
@@ -1296,6 +1339,7 @@ function startNight(){
   ask(prompt,c.replies,c.right,beginScan,undefined,false,[],c.clerkVoice);
  }
  function settle(){
+  soundtrack.pause();
   const failed=guestErrors.length>0;
   const served=index;
   const hasNext=scheduled?round.index+1<round.nights.length:!trainingNight;
@@ -1359,16 +1403,19 @@ function startNight(){
  async function begin(action='start'){
   if(phase==='preparing')return;
   phase='preparing';
+  soundtrack.currentTime=0;
+  soundtrack.play().catch(()=>{});
   if(eye.parentElement===overlay)gameHeader.append(eye);
   setTurnover(0);
   overlay.classList.remove('nightResult','failed');
   Voices.stop();
 
   const Audio=window.AudioContext||window.webkitAudioContext;
-  if(Audio){audio??=new Audio();audio.resume()}
+  if(Audio){audio??=new Audio();audio.resume().catch(()=>{})}
+  for(const effect of [doorSound,walkSound,failureFaceSound,failureHandsSound])prepareEffect(effect);
   index=0;
   let cast;
-  try{cast=await CharacterLibrary.active()}catch(e){CharacterLibrary.fail(e);return}
+  try{cast=await CharacterLibrary.active()}catch(e){soundtrack.pause();CharacterLibrary.fail(e);return}
   clerk=Voices.player();
   if(guests)Voices.clear();
   guests=[];
@@ -1423,7 +1470,7 @@ function startNight(){
      }
     }
    }
-  }catch(e){CharacterLibrary.fail(e);return}
+  }catch(e){soundtrack.pause();CharacterLibrary.fail(e);return}
   preloadGuest(guests[0],0);
   Voices.preload(guests[0].calls[1]);
    loadFailureSprites();

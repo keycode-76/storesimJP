@@ -113,7 +113,6 @@ async function show(){
   const message=el('p');message.setAttribute('role','status');
   const acts=el('div',{className:'acts'},el('h2',{textContent:item.name}));
   const editable=CharacterLibrary.localManagement&&(!isStory||!item.content);
-  if(isStory)acts.append(button('開始遊戲',()=>play(item.id),{className:'primary'}));
   const remove=button('刪除',async()=>{
    if(!confirm('將「'+item.name+'」移到回收區？'))return;
    remove.disabled=true;message.textContent='正在移到回收區…';
@@ -125,7 +124,22 @@ async function show(){
   },{disabled:!editable});
   acts.append(button('編輯',()=>edit((isStory?'#edit-story=':'#edit-char=')+encodeURIComponent(item.id)),
    {disabled:!editable}),remove);
-  if(isStory)acts.append(button('發布（尚未串接）',null,{disabled:true}));
+  if(isStory){
+   const key='parttime.webVoiceOff:'+item.id;
+   let off=false;
+   try{off=localStorage.getItem(key)==='1'}catch{}
+   const label=()=>off?'開啟網頁配音':'關閉網頁配音';
+   const toggle=button(label(),()=>{
+    try{
+     localStorage.setItem(key,off?'0':'1');
+     off=!off;
+     toggle.textContent=label();
+     message.textContent='';
+    }catch{message.textContent='無法儲存網頁配音設定，請允許瀏覽器儲存資料。'}
+   });
+   acts.append(toggle,button('開始遊戲',()=>play(item.id),{className:'primary'}),
+    button('發布（尚未串接）',null,{disabled:true}));
+  }
   acts.append(message);
   main.append(el('div',{className:'detail'},big,acts));
  }catch(error){if(mine===turn)main.append(el('p',{textContent:'讀取失敗：'+error.message}))}

@@ -1,11 +1,12 @@
 let CIGARETTE,ITEM,ITEM_COLD,DRINKS,POOL,HEAT,HOT,TICK,Scripts;
+const convenienceStorePath='themes/convenience-store/';
 const productsById=new Map(),productsByName=new Map();
 const productId=id=>typeof id==='string'&&/^[1-9][0-9]*$/.test(id)?Number(id):id;
 const productImageGroups={regular:'item',cold:'itemCold',drink:'bottel',heat:'itemL',hot:'itemHot',ticket:'itemL',bill:'itemL'};
 let itemsLoading;
 function loadItems(){
  return itemsLoading??=(location.protocol==='file:'?chooseItemsFile():
-  fetch(new URL('data/items.json',document.baseURI),{cache:'no-store'}).then(response=>{
+  fetch(convenienceStorePath+'data/items.json',{cache:'no-store'}).then(response=>{
    if(!response.ok)throw Error('無法載入商品表 items.json。');
    return response.json();
   }).then(configureItems).catch(()=>chooseItemsFile('網站未能載入商品表。請選取專案裡的 items.json 繼續。')));
